@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RimX PDF Desktop — Local-First PDF Software</title>
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#4f46e5" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    html.dark body { background-color: #0b1120; color: #f1f5f9; }
+    html.dark header, html.dark footer { background-color: #0f172a !important; border-color: #1e293b !important; }
+    html.dark .rx-card { background-color: #1e293b !important; border-color: #334155 !important; }
+    html.dark .rx-soft { background-color: #111827 !important; border-color: #1e293b !important; }
+    html.dark .rx-title { color: #f8fafc !important; }
+    html.dark .rx-muted { color: #94a3b8 !important; }
+  </style>
+</head>
+<body class="bg-white text-slate-900 min-h-screen flex flex-col">
+  <!-- Top Navbar -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-6">
+        <a href="/" class="flex items-center gap-2 font-extrabold text-lg">
+          <span class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 via-violet-600 to-cyan-500 text-white flex items-center justify-center shadow-sm">R</span>
+          <span class="bg-gradient-to-r from-indigo-600 via-violet-600 to-cyan-500 bg-clip-text text-transparent">RimX</span>
+        </a>
+        <nav class="hidden md:flex items-center gap-4 text-xs font-semibold text-slate-600">
+          <a href="/" class="hover:text-indigo-600">All Tools</a>
+          <a href="/pricing" class="hover:text-indigo-600">Pricing</a>
+          <a href="/desktop" class="text-indigo-600 font-bold">Desktop</a>
+        </nav>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="theme-toggle" type="button" title="Toggle Dark/Light Mode" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-sm flex items-center justify-center">🌙</button>
+        <a href="/" class="px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">Open Web App →</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1">
+    <!-- Hero Download Section -->
+    <section class="max-w-5xl mx-auto px-4 py-14 grid grid-cols-1 md:grid-cols-2 gap-10 items-center">
+      <div class="space-y-4">
+        <span class="inline-block px-3 py-1 rounded-full bg-indigo-500/10 text-indigo-600 text-[11px] font-bold">100% Local-First • Offline Capable</span>
+        <h1 class="rx-title text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">RimX PDF Desktop</h1>
+        <p class="rx-muted text-sm text-slate-500 leading-relaxed">Productive, private PDF software that runs right on your computer — edit text, crop, recolor, replace images, merge, compress, OCR, and sign without uploading sensitive files to the cloud.</p>
+
+        <div class="flex flex-wrap items-center gap-3 pt-2">
+          <button id="btn-install-desktop" type="button" class="px-6 py-3.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-bold text-sm shadow-lg shadow-emerald-500/20 inline-flex items-center gap-2.5 transition">
+            <span>💻</span>
+            <span class="text-left leading-tight">
+              <span class="block">Install RimX Desktop App</span>
+              <span class="block text-[10px] font-medium opacity-90">Windows • Mac • Linux • Chromebook</span>
+            </span>
+          </button>
+        </div>
+        <p id="install-hint" class="hidden text-xs text-indigo-600 font-semibold"></p>
+      </div>
+
+      <!-- Visual App Mockup -->
+      <div class="rx-card bg-slate-900 text-white rounded-2xl p-5 shadow-2xl border border-slate-700 space-y-3">
+        <div class="flex items-center justify-between border-b border-slate-700 pb-2.5">
+          <div class="flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+          </div>
+          <span class="text-[11px] font-semibold text-slate-400">RimX PDF Desktop v2.0</span>
+          <span class="text-[10px] px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-bold">LOCAL</span>
+        </div>
+        <div class="flex flex-wrap gap-1.5 text-[10px] font-semibold">
+          <span class="px-2 py-1 rounded bg-sky-600">Tᴀ Text</span>
+          <span class="px-2 py-1 rounded bg-indigo-600">✂️ Crop</span>
+          <span class="px-2 py-1 rounded bg-fuchsia-600">🎨 Color</span>
+          <span class="px-2 py-1 rounded bg-emerald-600">🔄 Replace Img</span>
+          <span class="px-2 py-1 rounded bg-slate-700">✍️ Sign</span>
+          <span class="px-2 py-1 rounded bg-slate-700">⬜ Whiteout</span>
+        </div>
+        <div class="bg-white text-slate-900 rounded-xl p-5 space-y-2 shadow-inner">
+          <div class="flex items-center justify-between">
+            <div class="font-extrabold text-base text-indigo-700">INVOICE #2026-01</div>
+            <span class="px-2 py-0.5 rounded border border-dashed border-emerald-500 bg-emerald-50 text-[10px] font-bold text-emerald-700">🔄 Logo</span>
+          </div>
+          <div class="h-2 w-2/3 bg-slate-200 rounded"></div>
+          <div class="h-2 w-1/2 bg-slate-200 rounded"></div>
+          <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-900 text-white text-[10px] font-bold shadow-md mt-2">
+            <span>B</span><span>I</span><span>14px</span><span>🎨</span><span>🗑</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Free vs Pro Comparison Table -->
+    <section class="rx-soft bg-slate-50 border-y border-slate-200 py-14 px-4">
+      <div class="max-w-3xl mx-auto text-center">
+        <h2 class="rx-title text-2xl font-extrabold text-slate-900">RimX PDF Desktop is free to use with daily limits.</h2>
+        <p class="rx-muted text-xs text-slate-500 mt-1">Upgrade to PRO for unlimited local &amp; server power.</p>
+
+        <div class="rx-card mt-8 bg-white border border-slate-200 rounded-2xl overflow-hidden text-xs text-left shadow-xs">
+          <div class="grid grid-cols-2 bg-slate-100 dark:bg-slate-800 font-extrabold uppercase tracking-wider text-[11px]">
+            <div class="px-6 py-3.5 text-sky-600">FREE</div>
+            <div class="px-6 py-3.5 text-emerald-600 border-l border-slate-200 dark:border-slate-700">PRO</div>
+          </div>
+          <div class="divide-y divide-slate-200/70 dark:divide-slate-700/70">
+            <div class="grid grid-cols-2"><div class="px-6 py-3"><span class="js-free-limit font-bold">20</span> tasks per day</div><div class="px-6 py-3 text-emerald-600 font-bold border-l border-slate-200/70 dark:border-slate-700/70">Unlimited</div></div>
+            <div class="grid grid-cols-2"><div class="px-6 py-3">Files up to <span class="js-free-mb font-bold">25</span> MB</div><div class="px-6 py-3 text-emerald-600 font-bold border-l border-slate-200/70 dark:border-slate-700/70">Up to <span class="js-pro-mb">150</span> MB (500 MB Enterprise)</div></div>
+            <div class="grid grid-cols-2"><div class="px-6 py-3">Standard PDF editing, merge &amp; split</div><div class="px-6 py-3 text-emerald-600 font-bold border-l border-slate-200/70 dark:border-slate-700/70">All 54+ tools including AI Chat, OCR &amp; Translator</div></div>
+            <div class="grid grid-cols-2"><div class="px-6 py-3">Process files one by one</div><div class="px-6 py-3 text-emerald-600 font-bold border-l border-slate-200/70 dark:border-slate-700/70">Batch process up to 50 files in one ZIP</div></div>
+            <div class="grid grid-cols-2"><div class="px-6 py-3">Basic compression</div><div class="px-6 py-3 text-emerald-600 font-bold border-l border-slate-200/70 dark:border-slate-700/70">High-DPI Recolor, PKI Sign &amp; Permanent Redact</div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 9-Card Feature Showcase ("We help with your PDF tasks") -->
+    <section class="max-w-5xl mx-auto px-4 py-14">
+      <h2 class="rx-title text-2xl font-extrabold text-slate-900 text-center mb-8">We help with your PDF tasks</h2>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 text-center text-xs">
+        <a href="/" class="rx-card bg-white border border-slate-200 hover:border-indigo-500 rounded-2xl p-6 space-y-2 transition">
+          <div class="text-3xl">📑</div>
+          <h3 class="rx-title font-bold text-sm text-slate-900">Merge files into one PDF</h3>
+          <p class="rx-muted text-slate-500">Visually combine and reorder pages, alternate &amp; mix odd and even scans.</p>
+        </a>
+        <a href="/" class="rx-card bg-white border border-slate-200 hover:border-indigo-500 rounded-2xl p-6 space-y-2 transition">
+          <div class="text-3xl">✂️</div>
+          <h3 class="rx-title font-bold text-sm text-slate-900">Split &amp; Crop PDF</h3>
+          <p class="rx-muted text-slate-500">Split by pages, size, bookmarks, or visually crop margins with live preview.</p>
+        </a>
+        <a href="/" class="rx-card bg-white border border-slate-200 hover:border-indigo-500 rounded-2xl p-6 space-y-2 transition">
+          <div class="text-3xl">🔄</div>
+          <h3 class="rx-title font-bold text-sm text-slate-900">Convert Office &amp; Images</h3>
+          <p class="rx-muted text-slate-500">Convert PDF to Word, Excel, PPT, Images, or turn Office &amp; JPGs into PDF.</p>
+        </a>
+        <a href="/" class="rx-card bg-white border border-slate-200 hover:border-indigo-500 rounded-2xl p-6 space-y-2 transition">
+          <div class="text-3xl">🗜️</div>
+          <h3 class="rx-title font-bold text-sm text-slate-900">Compress PDF</h3>
+          <p class="rx-muted text-slate-500">Reduce file size dramatically while preserving crisp text and images.</p>
+        </a>
+        <a href="/" class="rx-card bg-white border border-slate-200 hover:border-indigo-500 rounded-2xl p-6 space-y-2 transition">
+          <div class="text-3xl">✏️</div>
+          <h3 class="rx-title font-bold text-sm text-slate-900">Edit PDF Text &amp; Images</h3>
+          <p class="rx-muted text-slate-500">Click existing text to edit inline, replace embedded logos/photos, add signatures &amp; shapes.</p>
+        </a>
+        <a href="/" class="rx-card bg-white border border-slate-200 hover:border-indigo-500 rounded-2xl p-6 space-y-2 transition">
+          <div class="text-3xl">🎨</div>
+          <h3 class="rx-title font-bold text-sm text-slate-900">Smart PDF Color Changer</h3>
+          <p class="rx-muted text-slate-500">Swap brand colors, convert to Dark Mode, Warm Sepia, or Grayscale live.</p>
+        </a>
+      </div>
+    </section>
+
+    <!-- Enterprise Banner -->
+    <section class="max-w-4xl mx-auto px-4 pb-14">
+      <div class="rx-soft bg-slate-100 border border-slate-200 rounded-2xl p-8 flex flex-col sm:flex-row items-center justify-between gap-6">
+        <div class="space-y-2">
+          <h3 class="rx-title text-lg font-extrabold text-slate-900">Easy to adopt and deploy in the enterprise</h3>
+          <ul class="text-xs text-slate-600 rx-muted space-y-1">
+            <li>✓ Private local Docker or Windows deployment</li>
+            <li>✓ Centralized Admin Dashboard with live logs &amp; user quotas</li>
+            <li>✓ Volume discounts starting from 2+ licenses</li>
+          </ul>
+        </div>
+        <a href="/pricing" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shrink-0">View Pricing →</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="border-t border-slate-200 bg-white py-6 text-center text-xs text-slate-500">
+    RimX PDF Suite • <a href="/" class="hover:text-indigo-600">PDF Hub</a> • <a href="/pricing" class="hover:text-indigo-600">Pricing</a> • <a href="/desktop" class="hover:text-indigo-600">Desktop App</a>
+  </footer>
+
+  <script>
+    (function () {
+      if (localStorage.getItem("rimx_theme") === "dark") document.documentElement.classList.add("dark");
+      const themeBtn = document.getElementById("theme-toggle");
+      const syncThemeIcon = () => { themeBtn.textContent = document.documentElement.classList.contains("dark") ? "☀️" : "🌙"; };
+      syncThemeIcon();
+      themeBtn.onclick = () => {
+        const isDark = document.documentElement.classList.toggle("dark");
+        localStorage.setItem("rimx_theme", isDark ? "dark" : "light");
+        syncThemeIcon();
+      };
+
+      fetch("/api/plan-settings")
+        .then((r) => (r.ok ? r.json() : null))
+        .then((ps) => {
+          if (!ps) return;
+          document.querySelectorAll(".js-pro-mb").forEach((el) => (el.textContent = ps.pro_max_mb || 150));
+          document.querySelectorAll(".js-free-mb").forEach((el) => (el.textContent = ps.free_max_mb || 25));
+          document.querySelectorAll(".js-free-limit").forEach((el) => (el.textContent = ps.free_daily_limit || 20));
+        })
+        .catch(() => {});
+
+      let deferredPrompt = null;
+      window.addEventListener("beforeinstallprompt", (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+      });
+      document.getElementById("btn-install-desktop").onclick = async () => {
+        const hint = document.getElementById("install-hint");
+        if (deferredPrompt) {
+          deferredPrompt.prompt();
+          await deferredPrompt.userChoice;
+          deferredPrompt = null;
+        } else {
+          hint.textContent = "💡 Tip: Click the Install icon (⊕) in your browser's address bar to install RimX as a desktop app!";
+          hint.classList.remove("hidden");
+        }
+      };
+    })();
+  </script>
+</body>
+</html>

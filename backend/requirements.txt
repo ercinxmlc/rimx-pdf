@@ -1,0 +1,22 @@
+# FastAPI & Server
+fastapi==0.115.6
+uvicorn[standard]==0.32.1
+python-multipart==0.0.20
+pydantic==2.10.4
+pydantic-settings==2.7.0
+python-dotenv==1.0.1
+
+# PDF Processing Engine
+pymupdf==1.25.1
+pikepdf==9.5.1
+pypdf==5.1.0
+Pillow==11.0.0
+python-docx==1.1.2
+openpyxl==3.1.5
+python-pptx==1.0.2
+qrcode[pil]==8.0
+python-barcode==0.15.1
+markdown==3.7
+cryptography==44.0.0
+deep-translator==1.11.4
+pytesseract==0.3.13

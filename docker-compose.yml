@@ -1,0 +1,21 @@
+services:
+  rimx:
+    build: .
+    container_name: rimx-pdf-suite
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    env_file:
+      - ./backend/.env
+    environment:
+      - APP_HOST=0.0.0.0
+      - APP_PORT=8000
+      - TEMP_DIR=/app/backend/temp_files
+      - DATABASE_PATH=/app/backend/data/app.db
+    volumes:
+      - rimx_data:/app/backend/data
+      - rimx_temp:/app/backend/temp_files
+
+volumes:
+  rimx_data:
+  rimx_temp:

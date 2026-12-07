@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Dashboard — RimX PDF Suite</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    @keyframes rimx-gradient {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+    @keyframes rimx-sheen {
+      0%, 72% { transform: translateX(-160%) skewX(-24deg); }
+      100% { transform: translateX(220%) skewX(-24deg); }
+    }
+    .rimx-logo-icon {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(135deg, #4f46e5, #7c3aed, #06b6d4, #4f46e5);
+      background-size: 260% 260%;
+      animation: rimx-gradient 5s ease infinite;
+      transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .rimx-logo-icon::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      width: 55%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.48), transparent);
+      animation: rimx-sheen 4s ease-in-out infinite;
+    }
+    .rimx-logo-icon:hover { transform: scale(1.08) rotate(-6deg); }
+
+    /* Admin Midnight Dark Mode */
+    html.dark body { background-color: #0b1120; color: #f1f5f9; }
+    html.dark header { background-color: rgba(15, 23, 42, 0.95) !important; border-color: #1e293b !important; }
+    html.dark .adm-card { background-color: #111827 !important; border-color: #1e293b !important; color: #f1f5f9; }
+    html.dark .adm-card input, html.dark .adm-card select, html.dark .adm-card textarea {
+      background-color: #1e293b !important; border-color: #334155 !important; color: #f8fafc !important;
+    }
+    html.dark .adm-thead { background-color: #0f172a !important; border-color: #1e293b !important; color: #94a3b8 !important; }
+    html.dark .adm-row { border-color: #1e293b !important; }
+    html.dark .adm-row:hover { background-color: rgba(30, 41, 59, 0.55) !important; }
+    html.dark .adm-btn-sec { background-color: #1e293b !important; border-color: #334155 !important; color: #e2e8f0 !important; }
+    html.dark .adm-muted { color: #94a3b8 !important; }
+    html.dark .adm-title { color: #f8fafc !important; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen">
+  <!-- Login View -->
+  <main id="login-section" class="min-h-screen flex items-center justify-center p-4">
+    <div class="adm-card w-full max-w-md bg-white border border-slate-200 rounded-3xl shadow-xl p-8">
+      <div class="flex items-center gap-3 mb-6">
+        <div class="rimx-logo-icon w-10 h-10 rounded-xl text-white font-extrabold flex items-center justify-center shadow-sm">R</div>
+        <div>
+          <h1 class="adm-title font-extrabold text-lg text-slate-900">RimX Admin</h1>
+          <p class="adm-muted text-xs text-slate-500">RimX PDF Suite • Live Logs, Users &amp; Security</p>
+        </div>
+      </div>
+
+      <form id="login-form" class="space-y-4">
+        <div>
+          <label class="adm-muted block text-xs font-semibold text-slate-600 mb-1">Username</label>
+          <input id="login-username" type="text" required value="admin" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div>
+          <label class="adm-muted block text-xs font-semibold text-slate-600 mb-1">Password</label>
+          <input id="login-password" type="password" required placeholder="Enter admin password" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div id="login-error" class="hidden text-xs font-medium text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"></div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white font-semibold text-sm hover:from-indigo-700 hover:to-violet-700 transition">
+          Sign In
+        </button>
+      </form>
+
+      <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+        <a href="/" class="hover:text-indigo-600 font-medium">← Back to PDF Hub</a>
+        <span>Credentials in <code class="bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded">backend/.env</code></span>
+      </div>
+    </div>
+  </main>
+
+  <!-- Protected Dashboard View -->
+  <div id="dashboard-section" class="hidden min-h-screen flex flex-col">
+    <header class="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-slate-200">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3 shrink-0">
+          <a href="/" class="rimx-logo-icon w-9 h-9 rounded-xl text-white font-extrabold flex items-center justify-center shadow-sm">R</a>
+          <div>
+            <div class="adm-title font-extrabold text-slate-900 leading-tight">RimX Admin Console</div>
+            <div class="adm-muted text-[11px] text-slate-500">Signed in as <span id="admin-user-label" class="font-semibold"></span></div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0 whitespace-nowrap">
+          <div class="adm-btn-sec hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-100 border border-slate-200 text-xs font-medium text-slate-700">
+            <span id="sse-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+            <span id="sse-label">Connecting...</span>
+          </div>
+          <button id="bird-sound-toggle" type="button" title="Toggle Doyel Sound" class="adm-btn-sec w-8 h-8 rounded-lg border border-slate-200 bg-white hover:bg-indigo-50 text-sm flex items-center justify-center transition">🐦</button>
+          <button id="admin-theme-toggle" type="button" title="Toggle Dark/Light Mode" class="adm-btn-sec w-8 h-8 rounded-lg border border-slate-200 bg-white hover:bg-indigo-50 text-sm flex items-center justify-center transition">🌙</button>
+          <a href="/" class="adm-btn-sec px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50">PDF Hub</a>
+          <button id="btn-logout" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800">Sign Out</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6 flex-1">
+      <!-- Navigation Tabs -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button data-tab="overview" class="adm-tab px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white transition">📊 Overview &amp; Live Logs</button>
+        <button data-tab="users" class="adm-tab adm-btn-sec px-4 py-2 rounded-xl text-xs font-bold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 transition">👥 Users &amp; Plans</button>
+        <button data-tab="tools" class="adm-tab adm-btn-sec px-4 py-2 rounded-xl text-xs font-bold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 transition">🎛️ Tools &amp; Banner</button>
+        <button data-tab="growth" class="adm-tab adm-btn-sec px-4 py-2 rounded-xl text-xs font-bold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 transition">🚀 Growth &amp; Business</button>
+        <button data-tab="api" class="adm-tab adm-btn-sec px-4 py-2 rounded-xl text-xs font-bold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 transition">🔌 API &amp; Keys</button>
+        <button data-tab="system" class="adm-tab adm-btn-sec px-4 py-2 rounded-xl text-xs font-bold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 transition">🛡️ System &amp; Security</button>
+      </div>
+
+      <!-- TAB 1: OVERVIEW & LIVE LOGS -->
+      <section id="tab-overview" class="space-y-6">
+        <!-- KPI Cards -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="adm-card bg-white border border-slate-200 rounded-2xl p-5">
+            <div class="adm-muted text-xs font-semibold text-slate-500">Total Processed Jobs</div>
+            <div id="stat-total" class="adm-title text-2xl font-extrabold text-slate-900 mt-1">0</div>
+            <div id="stat-completed" class="adm-muted text-xs text-slate-500 mt-1">0 ok / 0 failed</div>
+          </div>
+          <div class="adm-card bg-white border border-slate-200 rounded-2xl p-5">
+            <div class="adm-muted text-xs font-semibold text-slate-500">Temp Files on Disk</div>
+            <div id="stat-active" class="adm-title text-2xl font-extrabold text-slate-900 mt-1">0 files</div>
+            <div class="adm-muted text-xs text-slate-500 mt-1">Downloadable from table</div>
+          </div>
+          <div class="adm-card bg-white border border-slate-200 rounded-2xl p-5">
+            <div class="adm-muted text-xs font-semibold text-slate-500">Temp Disk Usage</div>
+            <div id="stat-disk" class="text-2xl font-extrabold text-indigo-500 mt-1">0 B</div>
+            <div id="stat-retention" class="adm-muted text-xs text-slate-500 mt-1">Auto-expire: 60 min</div>
+          </div>
+          <div class="adm-card bg-white border border-slate-200 rounded-2xl p-5 flex flex-col justify-between gap-2">
+            <div class="adm-muted text-xs font-semibold text-slate-500">Storage Cleanup</div>
+            <div class="flex flex-wrap gap-2">
+              <button id="btn-cleanup-expired" class="px-3 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700">Clean Expired</button>
+              <button id="btn-cleanup-all" class="px-3 py-1.5 rounded-xl bg-rose-500/15 text-rose-600 border border-rose-500/30 text-xs font-semibold hover:bg-rose-500/25">Purge All</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Analytics Charts -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="adm-card bg-white border border-slate-200 rounded-2xl p-5">
+            <div class="adm-muted text-xs font-bold text-slate-600 mb-3">Jobs Processed (Last 7 Days)</div>
+            <canvas id="chart-daily" height="120"></canvas>
+          </div>
+          <div class="adm-card bg-white border border-slate-200 rounded-2xl p-5">
+            <div class="adm-muted text-xs font-bold text-slate-600 mb-3">Most Used Tools</div>
+            <canvas id="chart-tools" height="120"></canvas>
+          </div>
+        </div>
+
+        <!-- Filters + Export / Clear Logs -->
+        <div class="adm-card bg-white border border-slate-200 rounded-2xl p-4 flex flex-wrap items-center gap-2.5">
+          <input id="filter-search" type="text" placeholder="Search filename, job ID, IP..." class="px-3.5 py-2 rounded-xl border border-slate-300 text-xs w-56 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <select id="filter-status" class="px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white">
+            <option value="">All Statuses</option>
+            <option value="completed">Completed</option>
+            <option value="processing">Processing</option>
+            <option value="failed">Failed</option>
+            <option value="expired">Expired</option>
+            <option value="deleted">Deleted</option>
+          </select>
+          <select id="filter-tool" class="px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white">
+            <option value="">All Tools</option>
+            <option value="ai_pdf_chat">ai_pdf_chat</option>
+            <option value="alternate_mix">alternate_mix</option>
+            <option value="batch_process">batch_process</option>
+            <option value="bates_numbering">bates_numbering</option>
+            <option value="camera_scanner">camera_scanner</option>
+            <option value="compare_pdf">compare_pdf</option>
+            <option value="compress">compress</option>
+            <option value="create_bookmarks">create_bookmarks</option>
+            <option value="create_forms">create_forms</option>
+            <option value="crop">crop</option>
+            <option value="deskew">deskew</option>
+            <option value="digital_sign">digital_sign</option>
+            <option value="doc_generator">doc_generator</option>
+            <option value="edit_metadata">edit_metadata</option>
+            <option value="editor">editor</option>
+            <option value="extract_images">extract_images</option>
+            <option value="flatten">flatten</option>
+            <option value="flip">flip</option>
+            <option value="grayscale">grayscale</option>
+            <option value="header_footer">header_footer</option>
+            <option value="html_to_pdf">html_to_pdf</option>
+            <option value="images_to_pdf">images_to_pdf</option>
+            <option value="lock">lock</option>
+            <option value="merge">merge</option>
+            <option value="nup">nup</option>
+            <option value="ocr">ocr</option>
+            <option value="office_to_pdf">office_to_pdf</option>
+            <option value="organize">organize</option>
+            <option value="page_numbers">page_numbers</option>
+            <option value="pdf_redact">pdf_redact</option>
+            <option value="pdf_to_audio">pdf_to_audio</option>
+            <option value="pdf_to_docx">pdf_to_docx</option>
+            <option value="pdf_to_excel">pdf_to_excel</option>
+            <option value="pdf_to_images">pdf_to_images</option>
+            <option value="pdf_to_ppt">pdf_to_ppt</option>
+            <option value="pdf_to_text">pdf_to_text</option>
+            <option value="pdf_translator">pdf_translator</option>
+            <option value="qr_stamper">qr_stamper</option>
+            <option value="remove_annotations">remove_annotations</option>
+            <option value="rename">rename</option>
+            <option value="repair">repair</option>
+            <option value="resize">resize</option>
+            <option value="split">split</option>
+            <option value="split_by_bookmarks">split_by_bookmarks</option>
+            <option value="split_by_pages">split_by_pages</option>
+            <option value="split_by_size">split_by_size</option>
+            <option value="split_by_text">split_by_text</option>
+            <option value="split_in_half">split_in_half</option>
+            <option value="unlock">unlock</option>
+            <option value="watermark">watermark</option>
+            <option value="word_to_pdf">word_to_pdf</option>
+          </select>
+          <button id="btn-refresh" class="adm-btn-sec px-3 py-2 rounded-xl bg-slate-100 border border-slate-200 hover:bg-slate-200 text-xs font-semibold">↻ Refresh</button>
+          <button id="btn-export-csv" class="px-3 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700">⬇ CSV</button>
+          <button id="btn-export-json" class="px-3 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700">⬇ JSON</button>
+          <button id="btn-clear-logs" class="px-3 py-2 rounded-xl bg-rose-500/15 text-rose-600 border border-rose-500/30 text-xs font-semibold hover:bg-rose-500/25">🗑 Clear Logs</button>
+          <span id="logs-count" class="adm-muted ml-auto text-xs font-medium text-slate-500"></span>
+        </div>
+
+        <!-- Live Logs Table -->
+        <div class="adm-card bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead class="adm-thead bg-slate-50 border-b border-slate-200 text-[11px] uppercase tracking-wider text-slate-500">
+                <tr>
+                  <th class="px-4 py-3">Timestamp / Job / IP</th>
+                  <th class="px-4 py-3">Tool</th>
+                  <th class="px-4 py-3">File &amp; Sizes</th>
+                  <th class="px-4 py-3">Details</th>
+                  <th class="px-4 py-3">Status</th>
+                  <th class="px-4 py-3 text-right">Admin Actions</th>
+                </tr>
+              </thead>
+              <tbody id="logs-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: USERS & PLANS -->
+      <section id="tab-users" class="hidden space-y-5">
+        <!-- 4 User KPI Cards -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <div class="adm-card bg-white border border-slate-200 rounded-2xl p-4">
+            <div class="text-[11px] font-bold uppercase text-slate-400">Total Users</div>
+            <div id="ustat-total" class="text-2xl font-extrabold text-indigo-500 mt-1">0</div>
+          </div>
+          <div class="adm-card bg-white border border-slate-200 rounded-2xl p-4">
+            <div class="text-[11px] font-bold uppercase text-slate-400">Pro &amp; Enterprise</div>
+            <div id="ustat-pro" class="text-2xl font-extrabold text-emerald-500 mt-1">0</div>
+          </div>
+          <div class="adm-card bg-white border border-slate-200 rounded-2xl p-4">
+            <div class="text-[11px] font-bold uppercase text-slate-400">Free Plan</div>
+            <div id="ustat-free" class="text-2xl font-extrabold text-sky-500 mt-1">0</div>
+          </div>
+          <div class="adm-card bg-white border border-slate-200 rounded-2xl p-4">
+            <div class="text-[11px] font-bold uppercase text-slate-400">Suspended / Pending Req</div>
+            <div class="text-2xl font-extrabold text-rose-500 mt-1"><span id="ustat-suspended">0</span> <span class="text-xs font-bold text-amber-500" id="ustat-pending-lbl"></span></div>
+          </div>
+        </div>
+
+        <!-- Pending Pro Upgrade Requests -->
+        <div id="upgrade-reqs-card" class="hidden adm-card bg-white border border-amber-400/50 rounded-2xl p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="adm-title font-extrabold text-sm text-amber-500">⚡ Pending Pro Upgrade Requests</h2>
+              <p class="adm-muted text-xs text-slate-500">Verify Transaction ID and approve in 1 click.</p>
+            </div>
+          </div>
+          <div id="upgrade-reqs-list" class="space-y-2"></div>
+        </div>
+
+        <!-- Dynamic Plan & Quota Settings -->
+        <div class="adm-card bg-white border border-slate-200 rounded-2xl p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="adm-title font-extrabold text-sm text-slate-900">💎 SaaS Plan Limits, Pricing &amp; Pro-Only Tools</h2>
+              <p class="adm-muted text-xs text-slate-500">Configure Free daily limits, file sizes, payment instructions &amp; Pro-locked tools live.</p>
+            </div>
+            <button id="btn-save-plan-settings" type="button" class="px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white text-xs font-semibold hover:opacity-95">Save Plan Settings</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+            <div>
+              <label class="block font-semibold text-slate-500 mb-1">Free Daily Task Limit</label>
+              <input id="ps-free-limit" type="number" min="1" max="10000" value="20" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-500 mb-1">Free Max Upload (MB)</label>
+              <input id="ps-free-mb" type="number" min="1" max="500" value="25" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-500 mb-1">Pro Max Upload (MB)</label>
+              <input id="ps-pro-mb" type="number" min="1" max="2000" value="150" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-500 mb-1">Pro Price Label</label>
+              <input id="ps-price-label" type="text" value="৳299 / month" placeholder="e.g. ৳299 / month" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+            </div>
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 text-xs items-center">
+            <div class="lg:col-span-2">
+              <label class="block font-semibold text-slate-500 mb-1">Upgrade / Payment Instructions (shown in Homepage Account modal)</label>
+              <input id="ps-instructions" type="text" placeholder="Send via bKash / Nagad to 01XXXXXXXXX and paste TxID..." class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+            </div>
+            <label class="flex items-center justify-between p-3 mt-4 lg:mt-5 rounded-xl border border-slate-200 dark:border-slate-700 cursor-pointer font-semibold">
+              <span>🔒 Enforce Free Daily Quota</span>
+              <input id="ps-enforce" type="checkbox" class="w-4 h-4 accent-indigo-600" />
+            </label>
+          </div>
+          <div>
+            <div class="text-[11px] font-bold uppercase text-slate-400 mb-2">Pro-Only Tools (checked tools require Pro / Enterprise plan)</div>
+            <div id="ps-pro-tools-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 text-xs"></div>
+          </div>
+        </div>
+
+        <!-- Payment Receiving Accounts & Gateway Setup -->
+        <div class="adm-card bg-white border border-slate-200 rounded-2xl p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="adm-title font-extrabold text-sm text-slate-900">💳 Payment Receiving Setup (bKash / Nagad / Rocket / Bank / Gateway)</h2>
+              <p class="adm-muted text-xs text-slate-500">Add your receiving numbers or payment link — shown automatically to users on the Pricing &amp; Upgrade checkout modal.</p>
+            </div>
+            <button id="btn-save-payments" type="button" class="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 text-white text-xs font-semibold hover:opacity-95">Save Payment Methods</button>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+            <!-- bKash -->
+            <div class="p-3.5 rounded-xl border border-pink-500/30 bg-pink-500/5 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="font-extrabold text-pink-500">bKash</span>
+                <label class="inline-flex items-center gap-1.5 cursor-pointer"><input id="pm-bkash-on" type="checkbox" checked class="w-4 h-4 accent-pink-600" /><span>Enabled</span></label>
+              </div>
+              <input id="pm-bkash-num" type="text" placeholder="01XXXXXXXXX" class="w-full px-3 py-1.5 rounded-lg border border-slate-300" />
+              <select id="pm-bkash-type" class="w-full px-3 py-1.5 rounded-lg border border-slate-300">
+                <option value="Personal">Personal (Send Money)</option>
+                <option value="Merchant">Merchant (Payment)</option>
+                <option value="Agent">Agent (Cash Out)</option>
+              </select>
+            </div>
+            <!-- Nagad -->
+            <div class="p-3.5 rounded-xl border border-orange-500/30 bg-orange-500/5 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="font-extrabold text-orange-500">Nagad</span>
+                <label class="inline-flex items-center gap-1.5 cursor-pointer"><input id="pm-nagad-on" type="checkbox" checked class="w-4 h-4 accent-orange-500" /><span>Enabled</span></label>
+              </div>
+              <input id="pm-nagad-num" type="text" placeholder="01XXXXXXXXX" class="w-full px-3 py-1.5 rounded-lg border border-slate-300" />
+              <select id="pm-nagad-type" class="w-full px-3 py-1.5 rounded-lg border border-slate-300">
+                <option value="Personal">Personal (Send Money)</option>
+                <option value="Merchant">Merchant (Payment)</option>
+                <option value="Agent">Agent (Cash Out)</option>
+              </select>
+            </div>
+            <!-- Rocket -->
+            <div class="p-3.5 rounded-xl border border-purple-500/30 bg-purple-500/5 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="font-extrabold text-purple-500">Rocket</span>
+                <label class="inline-flex items-center gap-1.5 cursor-pointer"><input id="pm-rocket-on" type="checkbox" class="w-4 h-4 accent-purple-600" /><span>Enabled</span></label>
+              </div>
+              <input id="pm-rocket-num" type="text" placeholder="01XXXXXXXXX-X" class="w-full px-3 py-1.5 rounded-lg border border-slate-300" />
+              <select id="pm-rocket-type" class="w-full px-3 py-1.5 rounded-lg border border-slate-300">
+                <option value="Personal">Personal (Send Money)</option>
+                <option value="Merchant">Merchant (Payment)</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+            <div class="p-3.5 rounded-xl border border-slate-300/60 dark:border-slate-700 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="font-bold">🏦 Bank / Card Transfer</span>
+                <label class="inline-flex items-center gap-1.5 cursor-pointer"><input id="pm-bank-on" type="checkbox" class="w-4 h-4 accent-indigo-600" /><span>Enabled</span></label>
+              </div>
+              <input id="pm-bank-details" type="text" placeholder="Bank Name, A/C Name, A/C No, Branch" class="w-full px-3 py-1.5 rounded-lg border border-slate-300" />
+            </div>
+            <div class="p-3.5 rounded-xl border border-indigo-500/30 bg-indigo-500/5 space-y-2">
+              <span class="font-bold text-indigo-500">🌐 Online Payment Gateway Link (Optional)</span>
+              <input id="pm-gateway-url" type="url" placeholder="https://pay.uddoktapay.com/... or Stripe / SSLCommerz link" class="w-full px-3 py-1.5 rounded-lg border border-slate-300" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Users Directory & Add User Toolbar -->
+        <div class="adm-card bg-white border border-slate-200 rounded-2xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="user-search" type="text" placeholder="Search users by name or email..." class="flex-1 min-w-[200px] px-3.5 py-2 rounded-xl border border-slate-300 text-xs" />
+            <select id="user-filter-plan" class="px-3 py-2 rounded-xl border border-slate-300 text-xs">
+              <option value="">All Plans</option>
+              <option value="free">Free</option>
+              <option value="pro">Pro</option>
+              <option value="enterprise">Enterprise</option>
+            </select>
+            <select id="user-filter-status" class="px-3 py-2 rounded-xl border border-slate-300 text-xs">
+              <option value="">All Status</option>
+              <option value="active">Active</option>
+              <option value="suspended">Suspended</option>
+            </select>
+            <button id="btn-toggle-add-user" type="button" class="px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700">+ Add User</button>
+            <button id="btn-export-users-csv" type="button" class="px-3 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700">⬇ CSV</button>
+            <button id="btn-refresh-users" type="button" class="adm-btn-sec px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold">↻ Refresh</button>
+          </div>
+
+          <!-- Inline Add User Form -->
+          <form id="add-user-form" class="hidden pt-3 border-t border-slate-200 dark:border-slate-700 grid grid-cols-1 sm:grid-cols-6 gap-2.5 text-xs">
+            <input id="nu-name" type="text" required placeholder="Full Name" class="px-3 py-2 rounded-xl border border-slate-300" />
+            <input id="nu-email" type="email" required placeholder="Email Address" class="px-3 py-2 rounded-xl border border-slate-300" />
+            <input id="nu-pass" type="password" required minlength="6" placeholder="Password (6+ chars)" class="px-3 py-2 rounded-xl border border-slate-300" />
+            <select id="nu-plan" class="px-3 py-2 rounded-xl border border-slate-300">
+              <option value="free">Free Plan</option>
+              <option value="pro" selected>Pro Plan</option>
+              <option value="enterprise">Enterprise</option>
+            </select>
+            <select id="nu-duration" class="px-3 py-2 rounded-xl border border-slate-300">
+              <option value="0">Lifetime</option>
+              <option value="7">7 Days</option>
+              <option value="30" selected>30 Days</option>
+              <option value="365">1 Year</option>
+            </select>
+            <button type="submit" class="px-3 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 text-white font-semibold hover:opacity-95">Create User</button>
+          </form>
+        </div>
+
+        <!-- Users Table -->
+        <div class="adm-card bg-white border border-slate-200 rounded-2xl overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead class="adm-thead bg-slate-50 border-b border-slate-200 text-[11px] uppercase tracking-wider text-slate-500">
+                <tr>
+                  <th class="px-4 py-3">Name &amp; Email</th>
+                  <th class="px-4 py-3">Plan &amp; Expiry</th>
+                  <th class="px-4 py-3">Daily Usage</th>
+                  <th class="px-4 py-3">Joined</th>
+                  <th class="px-4 py-3 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="users-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: TOOLS SWITCHBOARD, SITE FEATURES, CUSTOM TOOLS & BANNER -->
+      <section id="tab-tools" class="hidden space-y-6">
+        <!-- Site UI Features ON / OFF -->
+        <div class="adm-card bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="adm-title font-extrabold text-sm text-slate-900">✨ Site Features ON / OFF</h2>
+              <p class="adm-muted text-xs text-slate-500">Toggle RimX interactive features live without touching code.</p>
+            </div>
+            <button id="btn-save-features" class="px-5 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white text-xs font-semibold">Save Features</button>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs font-semibold">
+            <label class="flex items-center justify-between p-3 rounded-xl border border-slate-200 dark:border-slate-700 cursor-pointer"><span>🐦 Doyel Bird &amp; Nest</span><input type="checkbox" data-feat="doyel_bird" checked class="w-4 h-4 accent-indigo-600" /></label>
+            <label class="flex items-center justify-between p-3 rounded-xl border border-slate-200 dark:border-slate-700 cursor-pointer"><span>✨ Neon Trail &amp; 3D Tilt</span><input type="checkbox" data-feat="neon_trail" checked class="w-4 h-4 accent-indigo-600" /></label>
+            <label class="flex items-center justify-between p-3 rounded-xl border border-slate-200 dark:border-slate-700 cursor-pointer"><span>👤 User Accounts</span><input type="checkbox" data-feat="user_accounts" checked class="w-4 h-4 accent-indigo-600" /></label>
+            <label class="flex items-center justify-between p-3 rounded-xl border border-slate-200 dark:border-slate-700 cursor-pointer"><span>🔗 Share Link &amp; QR</span><input type="checkbox" data-feat="share_qr" checked class="w-4 h-4 accent-indigo-600" /></label>
+            <label class="flex items-center justify-between p-3 rounded-xl border border-slate-200 dark:border-slate-700 cursor-pointer"><span>🌐 Bangla / EN Toggle</span><input type="checkbox" data-feat="lang_toggle" checked class="w-4 h-4 accent-indigo-600" /></label>
+            <label class="flex items-center justify-between p-3 rounded-xl border border-slate-200 dark:border-slate-700 cursor-pointer"><span>⌘K Command Palette</span><input type="checkbox" data-feat="cmd_palette" checked class="w-4 h-4 accent-indigo-600" /></label>
+          </div>
+        </div>
+
+        <!-- Add Custom Tool / Feature Card (No-Code) -->
+        <div class="adm-card bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
+          <div>
+            <h2 class="adm-title font-extrabold text-sm text-slate-900">➕ Add Custom Tool / Feature Card (No-Code)</h2>
+            <p class="adm-muted text-xs text-slate-500">Add a custom card to the homepage — either an External Link (e.g. Telegram Bot) or a multi-step PDF Pipeline.</p>
+          </div>
+          <form id="custom-tool-form" class="grid grid-cols-1 sm:grid-cols-6 gap-2.5 text-xs">
+            <input id="ct-icon" type="text" value="🚀" placeholder="Icon" class="px-3 py-2 rounded-xl border border-slate-300 text-center" />
+            <input id="ct-name" type="text" required placeholder="Tool Name (e.g. Telegram Bot)" class="sm:col-span-2 px-3 py-2 rounded-xl border border-slate-300" />
+            <select id="ct-type" class="px-3 py-2 rounded-xl border border-slate-300 bg-white">
+              <option value="link">🔗 External Link</option>
+              <option value="pipeline">⚙️ PDF Pipeline</option>
+            </select>
+            <input id="ct-target" type="text" required placeholder="https://... or compress,grayscale" class="sm:col-span-2 px-3 py-2 rounded-xl border border-slate-300" />
+            <input id="ct-desc" type="text" placeholder="Short description shown on the card..." class="sm:col-span-5 px-3 py-2 rounded-xl border border-slate-300" />
+            <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold">+ Add Card</button>
+          </form>
+          <div id="custom-tools-list" class="space-y-2"></div>
+        </div>
+
+        <div class="adm-card bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="adm-title font-extrabold text-sm text-slate-900">📢 Homepage Custom Announcement Banner</h2>
+              <p class="adm-muted text-xs text-slate-500">Create a styled notice bar with custom colors &amp; button, OR upload a full custom banner image.</p>
+            </div>
+            <label class="inline-flex items-center gap-2 text-xs font-bold cursor-pointer">
+              <input id="banner-enabled" type="checkbox" class="w-4 h-4 rounded accent-indigo-600" />
+              <span>Enable Banner</span>
+            </label>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-6 gap-2.5 text-xs">
+            <input id="banner-text" type="text" placeholder="Banner text (e.g. 🚀 Eid Offer: 50% OFF RimX Pro!)" class="sm:col-span-3 px-3.5 py-2 rounded-xl border border-slate-300" />
+            <input id="banner-cta" type="text" placeholder="Button text (e.g. Get Pro →)" class="px-3 py-2 rounded-xl border border-slate-300" />
+            <input id="banner-link" type="text" placeholder="Click URL (e.g. /pricing)" class="sm:col-span-2 px-3 py-2 rounded-xl border border-slate-300" />
+          </div>
+          <div class="flex flex-wrap items-center gap-3 text-xs">
+            <label class="inline-flex items-center gap-1.5 font-semibold"><span>BG Color:</span><input id="banner-bg" type="color" value="#4f46e5" class="w-7 h-7 rounded border cursor-pointer" /></label>
+            <label class="inline-flex items-center gap-1.5 font-semibold"><span>Text Color:</span><input id="banner-fg" type="color" value="#ffffff" class="w-7 h-7 rounded border cursor-pointer" /></label>
+            <input id="banner-img-url" type="text" placeholder="Or paste Custom Banner Image URL..." class="flex-1 min-w-[180px] px-3 py-1.5 rounded-xl border border-slate-300" />
+            <label class="px-3 py-1.5 rounded-xl bg-slate-700 text-white font-semibold cursor-pointer hover:bg-slate-800">
+              🖼️ Upload Banner Image
+              <input id="banner-img-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif" class="hidden" />
+            </label>
+            <button id="btn-clear-banner-img" type="button" class="px-2.5 py-1.5 rounded-xl bg-rose-500/15 text-rose-500 font-semibold">Clear Img</button>
+            <button id="btn-save-banner" type="button" class="px-5 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white font-bold hover:opacity-95">Save Banner</button>
+          </div>
+          <div id="banner-img-preview-wrap" class="hidden pt-1">
+            <img id="banner-img-preview" src="" alt="Custom Banner Preview" class="max-h-24 rounded-xl border border-slate-300 object-contain" />
+          </div>
+        </div>
+
+        <div class="adm-card bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="adm-title font-extrabold text-sm text-slate-900">🎛️ Tool ON / OFF Switchboard</h2>
+              <p class="adm-muted text-xs text-slate-500">Toggle any PDF tool ON or OFF live (disabled tools show as Maintenance on the homepage).</p>
+            </div>
+            <button id="btn-save-tools" class="px-5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700">Save Tool Switches</button>
+          </div>
+          <div id="tools-switchboard" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5"></div>
+        </div>
+      </section>
+
+      <!-- TAB 4: SYSTEM HEALTH, BRANDING, MAINTENANCE, TELEGRAM, RUNTIME & SECURITY -->
+      <section id="tab-system" class="hidden space-y-6">
+        <!-- White-Label Branding & Maintenance Mode -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="adm-card bg-white border border-slate-200 rounded-2xl p-6 space-y-3">
+            <h2 class="adm-title font-extrabold text-sm text-slate-900">🎨 White-Label Branding &amp; Theme</h2>
+            <div class="grid grid-cols-2 gap-2.5 text-xs">
+              <div><label class="adm-muted block font-semibold mb-1">Brand Name</label><input id="br-name" type="text" class="w-full px-3 py-1.5 rounded-xl border border-slate-300" /></div>
+              <div>
+                <label class="adm-muted block font-semibold mb-1">Accent Color Theme</label>
+                <select id="br-theme" class="w-full px-3 py-1.5 rounded-xl border border-slate-300 bg-white">
+                  <option value="indigo">Indigo &amp; Violet (Default)</option>
+                  <option value="crimson">Crimson Rose</option>
+                  <option value="ocean">Ocean Blue &amp; Cyan</option>
+                  <option value="emerald">Emerald Green</option>
+                </select>
+              </div>
+            </div>
+            <div class="text-xs"><label class="adm-muted block font-semibold mb-1">Hero Title</label><input id="br-title" type="text" class="w-full px-3 py-1.5 rounded-xl border border-slate-300" /></div>
+            <div class="text-xs"><label class="adm-muted block font-semibold mb-1">Hero Subtitle</label><input id="br-sub" type="text" class="w-full px-3 py-1.5 rounded-xl border border-slate-300" /></div>
+            <div class="text-xs"><label class="adm-muted block font-semibold mb-1">Footer Text</label><input id="br-footer" type="text" class="w-full px-3 py-1.5 rounded-xl border border-slate-300" /></div>
+            <button id="btn-save-branding" class="w-full py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">Save Branding Live</button>
+          </div>
+
+          <div class="space-y-4">
+            <!-- 1-Click Maintenance Mode -->
+            <div class="adm-card bg-white border border-slate-200 rounded-2xl p-5 space-y-3">
+              <div class="flex items-center justify-between">
+                <h2 class="adm-title font-extrabold text-sm text-slate-900">🚧 1-Click Maintenance Mode</h2>
+                <label class="inline-flex items-center gap-2 text-xs font-bold cursor-pointer">
+                  <input id="maint-enabled" type="checkbox" class="w-4 h-4 accent-rose-600" />
+                  <span class="text-rose-600">Enable</span>
+                </label>
+              </div>
+              <div class="flex gap-2">
+                <input id="maint-msg" type="text" placeholder="Maintenance message for visitors..." class="flex-1 px-3 py-1.5 rounded-xl border border-slate-300 text-xs" />
+                <button id="btn-save-maint" class="px-4 py-1.5 rounded-xl bg-rose-600 text-white text-xs font-semibold hover:bg-rose-700">Save</button>
+              </div>
+            </div>
+
+            <!-- Telegram Instant Alerts -->
+            <div class="adm-card bg-white border border-slate-200 rounded-2xl p-5 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <h2 class="adm-title font-extrabold text-sm text-slate-900">✈️ Telegram Instant Alerts</h2>
+                <label class="inline-flex items-center gap-2 text-xs font-bold cursor-pointer">
+                  <input id="tg-enabled" type="checkbox" class="w-4 h-4 accent-indigo-600" />
+                  <span>Enable</span>
+                </label>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                <input id="tg-token" type="password" placeholder="Bot Token (123456:ABC...)" class="px-3 py-1.5 rounded-xl border border-slate-300" />
+                <input id="tg-chat" type="text" placeholder="Chat ID (e.g. 987654321)" class="px-3 py-1.5 rounded-xl border border-slate-300" />
+              </div>
+              <div class="flex gap-2">
+                <button id="btn-save-tg" class="flex-1 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700">Save Telegram</button>
+                <button id="btn-test-tg" class="adm-btn-sec px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-semibold">Send Test</button>
+              </div>
+            </div>
+
+            <!-- Email OTP Verification & SMTP (Gmail / Brevo) -->
+            <div class="adm-card bg-white border border-slate-200 rounded-2xl p-5 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <h2 class="adm-title font-extrabold text-sm text-slate-900">📧 Email OTP &amp; SMTP (Gmail / Brevo)</h2>
+                  <p class="adm-muted text-[11px] text-slate-500">Enables 6-digit Email Confirmation on signup &amp; Forgot Password OTP.</p>
+                </div>
+                <label class="inline-flex items-center gap-2 text-xs font-bold cursor-pointer shrink-0">
+                  <input id="smtp-enabled" type="checkbox" class="w-4 h-4 accent-emerald-600" />
+                  <span>Require OTP</span>
+                </label>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+                <input id="smtp-host" type="text" value="smtp.gmail.com" placeholder="SMTP Host (smtp.gmail.com)" class="sm:col-span-2 px-3 py-1.5 rounded-xl border border-slate-300" />
+                <input id="smtp-port" type="number" value="587" placeholder="Port (587)" class="px-3 py-1.5 rounded-xl border border-slate-300" />
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                <input id="smtp-user" type="email" placeholder="Your Gmail / SMTP Email" class="px-3 py-1.5 rounded-xl border border-slate-300" />
+                <input id="smtp-pass" type="password" placeholder="16-char Gmail App Password" class="px-3 py-1.5 rounded-xl border border-slate-300" />
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                <input id="smtp-from-name" type="text" value="RimX PDF Suite" placeholder="Sender Name (RimX PDF Suite)" class="px-3 py-1.5 rounded-xl border border-slate-300" />
+                <input id="smtp-test-to" type="email" placeholder="Test recipient email (optional)" class="px-3 py-1.5 rounded-xl border border-slate-300" />
+              </div>
+              <div class="flex items-center justify-between text-[11px]">
+                <span id="smtp-pass-status" class="text-slate-500">App Password not saved yet</span>
+              </div>
+              <div class="flex gap-2">
+                <button id="btn-save-smtp" type="button" class="flex-1 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700">Save SMTP</button>
+                <button id="btn-test-smtp" type="button" class="adm-btn-sec px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-semibold">Send Test Email</button>
+              </div>
+            </div>
+
+            <!-- Google Sign-In (OAuth 2.0) -->
+            <div class="adm-card bg-white border border-slate-200 rounded-2xl p-5 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <h2 class="adm-title font-extrabold text-sm text-slate-900">🔐 Continue with Google (OAuth)</h2>
+                  <p class="adm-muted text-[11px] text-slate-500">Paste your Google Cloud OAuth Web Client ID so users can sign in with 1 click.</p>
+                </div>
+                <label class="inline-flex items-center gap-2 text-xs font-bold cursor-pointer shrink-0">
+                  <input id="gauth-enabled" type="checkbox" class="w-4 h-4 accent-indigo-600" />
+                  <span>Enable</span>
+                </label>
+              </div>
+              <input id="gauth-client-id" type="text" placeholder="1234567890-xxxx.apps.googleusercontent.com" class="w-full px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-mono" />
+              <button id="btn-save-gauth" type="button" class="w-full py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700">Save Google Sign-In</button>
+            </div>
+
+            <!-- Cloudflare Turnstile Anti-Bot -->
+            <div class="adm-card bg-white border border-slate-200 rounded-2xl p-5 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <h2 class="adm-title font-extrabold text-sm text-slate-900">🛡️ Cloudflare Turnstile (Anti-Bot)</h2>
+                  <p class="adm-muted text-[11px] text-slate-500">Free invisible human verification for Login &amp; Signup on VPS.</p>
+                </div>
+                <label class="inline-flex items-center gap-2 text-xs font-bold cursor-pointer shrink-0">
+                  <input id="ts-enabled" type="checkbox" class="w-4 h-4 accent-indigo-600" />
+                  <span>Enable</span>
+                </label>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                <input id="ts-site-key" type="text" placeholder="Site Key (0x4AAA...)" class="px-3 py-1.5 rounded-xl border border-slate-300 font-mono" />
+                <input id="ts-secret-key" type="password" placeholder="Secret Key (leave blank to keep)" class="px-3 py-1.5 rounded-xl border border-slate-300 font-mono" />
+              </div>
+              <div id="ts-secret-status" class="text-[11px] text-slate-500">Secret key not saved yet</div>
+              <button id="btn-save-ts" type="button" class="w-full py-1.5 rounded-xl bg-slate-800 text-white text-xs font-semibold hover:bg-slate-900">Save Turnstile</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <!-- System Health & DB Backup -->
+          <div class="adm-card bg-white border border-slate-200 rounded-2xl p-6 flex flex-col justify-between gap-3">
+            <div class="space-y-3">
+              <div class="flex items-center justify-between">
+                <h2 class="adm-title font-extrabold text-sm text-slate-900">🖥️ Live System Health</h2>
+                <button id="btn-refresh-sys" class="adm-btn-sec px-2.5 py-1 rounded-lg border text-[11px] font-semibold">↻</button>
+              </div>
+              <div id="sys-health-body" class="space-y-2 text-xs"></div>
+            </div>
+            <button id="btn-backup-db" type="button" class="w-full py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">
+              💾 Download SQLite Backup (app.db)
+            </button>
+          </div>
+
+          <!-- Live Runtime Limits -->
+          <div class="adm-card bg-white border border-slate-200 rounded-2xl p-6 flex flex-col justify-between">
+            <div>
+              <h2 class="adm-title font-extrabold text-sm text-slate-900 mb-3">⚙️ Live Runtime Limits</h2>
+              <div class="space-y-3 text-xs">
+                <div class="flex items-center justify-between gap-2">
+                  <label class="adm-muted font-medium">Max Upload Size (MB)</label>
+                  <input id="set-max-mb" type="number" min="1" max="1024" class="w-24 px-2.5 py-1.5 border border-slate-300 rounded-lg text-right font-semibold" />
+                </div>
+                <div class="flex items-center justify-between gap-2">
+                  <label class="adm-muted font-medium">Auto-Clean Retention (min)</label>
+                  <input id="set-retention" type="number" min="5" max="10080" class="w-24 px-2.5 py-1.5 border border-slate-300 rounded-lg text-right font-semibold" />
+                </div>
+                <div class="flex items-center justify-between gap-2">
+                  <label class="adm-muted font-medium">Rate Limit (req / min)</label>
+                  <input id="set-ratelimit" type="number" min="5" max="1000" class="w-24 px-2.5 py-1.5 border border-slate-300 rounded-lg text-right font-semibold" />
+                </div>
+              </div>
+            </div>
+            <button id="btn-save-settings" type="button" class="mt-4 w-full py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white text-xs font-semibold">
+              Save Runtime Limits
+            </button>
+          </div>
+
+          <!-- IP Blocklist -->
+          <div class="adm-card bg-white border border-slate-200 rounded-2xl p-6 space-y-3">
+            <h2 class="adm-title font-extrabold text-sm text-slate-900">🚫 IP Blocklist (Security)</h2>
+            <p class="adm-muted text-xs text-slate-500">Blocked IPs receive HTTP 403 on all PDF &amp; auth endpoints.</p>
+            <div class="flex gap-2">
+              <input id="block-ip-input" type="text" placeholder="e.g. 203.0.113.55" class="flex-1 px-3 py-1.5 rounded-xl border border-slate-300 text-xs" />
+              <button id="btn-add-block-ip" class="px-3.5 py-1.5 rounded-xl bg-rose-600 text-white text-xs font-semibold hover:bg-rose-700">Block</button>
+            </div>
+            <div id="blocked-ip-list" class="space-y-1.5 max-h-44 overflow-y-auto"></div>
+          </div>
+        </div>
+
+        <!-- Security, Storage Cleaner, Config Snapshot & Admin Audit Trail -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="adm-card bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
+            <h2 class="adm-title font-extrabold text-sm text-slate-900">🔐 Admin Password &amp; Maintenance Tools</h2>
+            <div class="flex gap-2 text-xs">
+              <input id="adm-new-pass" type="password" minlength="6" placeholder="New Admin Password (min 6 chars)" class="flex-1 px-3 py-2 rounded-xl border border-slate-300" />
+              <button id="btn-change-admin-pass" type="button" class="px-4 py-2 rounded-xl bg-indigo-600 text-white font-bold hover:bg-indigo-700">Update Password</button>
+            </div>
+            <div class="flex flex-wrap gap-2 pt-2 border-t border-slate-200 dark:border-slate-700 text-xs">
+              <button id="btn-purge-storage" type="button" class="px-3.5 py-2 rounded-xl bg-rose-600 text-white font-bold hover:bg-rose-700">🧹 Purge Temp Files Now</button>
+              <button id="btn-export-cfg" type="button" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white font-bold hover:bg-emerald-700">💾 Export Config JSON</button>
+              <label class="px-3.5 py-2 rounded-xl bg-slate-700 text-white font-bold hover:bg-slate-800 cursor-pointer">
+                📥 Import Config JSON
+                <input id="inp-import-cfg" type="file" accept="application/json" class="hidden" />
+              </label>
+            </div>
+          </div>
+
+          <div class="adm-card bg-white border border-slate-200 rounded-2xl p-6 space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="adm-title font-extrabold text-sm text-slate-900">📜 Admin Activity Audit Log</h2>
+              <button id="btn-refresh-audit" type="button" class="adm-btn-sec px-2.5 py-1 rounded-lg border border-slate-200 text-[11px] font-semibold">↻ Refresh</button>
+            </div>
+            <div id="audit-logs-list" class="space-y-1.5 max-h-48 overflow-y-auto text-xs"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 6: GROWTH, REFERRALS, PROMOS, REVENUE, POPUP, ADS & SUPPORT INBOX -->
+      <section id="tab-growth" class="hidden space-y-6">
+        <!-- 1. Referral & Affiliate Tracker -->
+        <div class="adm-card bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="adm-title font-extrabold text-sm text-slate-900">🤝 Referral &amp; Affiliate Tracker</h2>
+              <p class="adm-muted text-xs text-slate-500">Every user gets a referral link (<code class="px-1 rounded bg-slate-500/15">/?ref=RIMX-XXXXXX</code>). Auto-reward referrers with bonus Pro days!</p>
+            </div>
+            <div class="flex items-center gap-2 text-xs">
+              <span class="font-semibold text-slate-400">Auto Bonus Pro Days:</span>
+              <input id="gr-ref-days" type="number" min="0" max="365" value="7" class="w-20 px-2.5 py-1.5 rounded-xl border border-slate-300 text-center font-bold" />
+              <span id="gr-total-refs" class="px-2.5 py-1 rounded-full bg-indigo-500/15 text-indigo-500 font-bold">0 total referrals</span>
+            </div>
+          </div>
+          <div class="overflow-x-auto border border-slate-200 dark:border-slate-700 rounded-xl">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead class="adm-thead bg-slate-50 border-b border-slate-200 text-[11px] uppercase text-slate-500">
+                <tr>
+                  <th class="px-4 py-2.5">User</th>
+                  <th class="px-4 py-2.5">Referral Code</th>
+                  <th class="px-4 py-2.5">Referred By</th>
+                  <th class="px-4 py-2.5">Referrals</th>
+                  <th class="px-4 py-2.5 text-right">Reward</th>
+                </tr>
+              </thead>
+              <tbody id="referrals-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 2. Promo Codes & Gift Keys -->
+        <div class="adm-card bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
+          <h2 class="adm-title font-extrabold text-sm text-slate-900">🎟️ Promo Codes &amp; Redeem Gift Keys</h2>
+          <form id="promo-form" class="grid grid-cols-1 sm:grid-cols-5 gap-2.5 text-xs">
+            <input id="pr-code" type="text" required placeholder="Code (e.g. EIDPRO30)" class="px-3 py-2 rounded-xl border border-slate-300 uppercase font-bold" />
+            <select id="pr-plan" class="px-3 py-2 rounded-xl border border-slate-300">
+              <option value="pro" selected>Pro Plan</option>
+              <option value="enterprise">Enterprise</option>
+            </select>
+            <input id="pr-days" type="number" min="0" value="30" placeholder="Days (0=Lifetime)" title="Duration in days (0 = Lifetime)" class="px-3 py-2 rounded-xl border border-slate-300" />
+            <input id="pr-max" type="number" min="1" value="100" placeholder="Max Uses" title="Max total redemptions" class="px-3 py-2 rounded-xl border border-slate-300" />
+            <button type="submit" class="px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white font-bold">+ Create Code</button>
+          </form>
+          <div id="promos-list" class="space-y-2 text-xs"></div>
+        </div>
+
+        <!-- 3. Offer Popup, Ad Banner (Ad-Free Pro), WhatsApp, Webhook & SEO -->
+        <div class="adm-card bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="adm-title font-extrabold text-sm text-slate-900">📢 Offer Popup, Sponsor Ad Slot, WhatsApp, Webhook &amp; SEO</h2>
+              <p class="adm-muted text-xs text-slate-500">All settings apply live on the RimX homepage (Sponsor Ads auto-hide for Pro users).</p>
+            </div>
+            <button id="btn-save-growth" type="button" class="px-5 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 text-white text-xs font-bold">Save Growth Settings</button>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+            <!-- Offer Popup -->
+            <div class="p-4 rounded-xl border border-slate-200 dark:border-slate-700 space-y-2">
+              <label class="flex items-center justify-between font-bold cursor-pointer"><span>🎉 Homepage Offer Popup Modal</span><input id="gr-pop-on" type="checkbox" class="w-4 h-4 accent-indigo-600" /></label>
+              <input id="gr-pop-title" type="text" placeholder="Popup Title" class="w-full px-3 py-1.5 rounded-lg border border-slate-300" />
+              <input id="gr-pop-msg" type="text" placeholder="Popup Message" class="w-full px-3 py-1.5 rounded-lg border border-slate-300" />
+              <div class="grid grid-cols-2 gap-2">
+                <input id="gr-pop-btn" type="text" placeholder="Button Text" class="px-3 py-1.5 rounded-lg border border-slate-300" />
+                <input id="gr-pop-url" type="text" placeholder="Link (/pricing)" class="px-3 py-1.5 rounded-lg border border-slate-300" />
+              </div>
+            </div>
+            <!-- Sponsor Ad Slot + WhatsApp + Webhook -->
+            <div class="p-4 rounded-xl border border-slate-200 dark:border-slate-700 space-y-2">
+              <label class="flex items-center justify-between font-bold cursor-pointer"><span>💰 Sponsor / Ad Banner (Free Users Only)</span><input id="gr-ad-on" type="checkbox" class="w-4 h-4 accent-amber-500" /></label>
+              <div class="grid grid-cols-2 gap-2">
+                <input id="gr-ad-text" type="text" placeholder="Ad banner text..." class="px-3 py-1.5 rounded-lg border border-slate-300" />
+                <input id="gr-ad-link" type="text" placeholder="Ad URL (/pricing)" class="px-3 py-1.5 rounded-lg border border-slate-300" />
+              </div>
+              <label class="flex items-center justify-between font-bold cursor-pointer pt-1"><span>💬 Floating WhatsApp Support Button</span><input id="gr-wa-on" type="checkbox" class="w-4 h-4 accent-emerald-600" /></label>
+              <input id="gr-wa-num" type="text" placeholder="WhatsApp Number with country code (e.g. 8801XXXXXXXXX)" class="w-full px-3 py-1.5 rounded-lg border border-slate-300" />
+              <input id="gr-webhook" type="url" placeholder="Discord / Custom Webhook URL (optional alerts)" class="w-full px-3 py-1.5 rounded-lg border border-slate-300" />
+            </div>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+            <input id="gr-seo-title" type="text" placeholder="Custom SEO Page Title (optional)" class="px-3 py-2 rounded-xl border border-slate-300" />
+            <input id="gr-seo-desc" type="text" placeholder="Custom SEO Meta Description (optional)" class="px-3 py-2 rounded-xl border border-slate-300" />
+          </div>
+        </div>
+
+        <!-- 4. Payment History Ledger + Receipt PDF & Support Feedback Inbox -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="adm-card bg-white border border-slate-200 rounded-2xl p-6 space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="adm-title font-extrabold text-sm text-slate-900">💵 Payment History &amp; Receipt PDFs</h2>
+              <span id="rev-summary" class="text-xs font-bold text-emerald-500">0 approved</span>
+            </div>
+            <div id="rev-list" class="space-y-2 max-h-64 overflow-y-auto text-xs"></div>
+          </div>
+
+          <div class="adm-card bg-white border border-slate-200 rounded-2xl p-6 space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="adm-title font-extrabold text-sm text-slate-900">💬 User Feedback &amp; Bug Inbox</h2>
+              <button id="btn-refresh-growth" type="button" class="adm-btn-sec px-2.5 py-1 rounded-lg border border-slate-200 text-[11px] font-semibold">↻ Refresh</button>
+            </div>
+            <div id="fb-inbox-list" class="space-y-2 max-h-64 overflow-y-auto text-xs"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 5: API & DEVELOPER KEYS -->
+      <section id="tab-api" class="hidden space-y-6">
+        <!-- Create API Key + Swagger Link -->
+        <div class="adm-card bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="adm-title font-extrabold text-sm text-slate-900">🔌 RimX Developer API Keys</h2>
+              <p class="adm-muted text-xs text-slate-500">Generate <code class="px-1 py-0.5 rounded bg-slate-500/15">X-API-Key</code> keys to call RimX PDF endpoints from websites, mobile apps, Python, or n8n.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <a href="/docs" target="_blank" rel="noopener" class="px-3.5 py-2 rounded-xl bg-indigo-600/15 text-indigo-500 border border-indigo-500/30 text-xs font-bold hover:bg-indigo-600/25">📖 Open Swagger Docs (/docs)</a>
+              <button id="btn-refresh-apikeys" type="button" class="adm-btn-sec px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold">↻ Refresh</button>
+            </div>
+          </div>
+
+          <form id="api-key-form" class="flex flex-wrap items-center gap-2.5 text-xs">
+            <input id="ak-name" type="text" required placeholder="Key Name (e.g. My Website / n8n Bot)" class="flex-1 min-w-[220px] px-3.5 py-2 rounded-xl border border-slate-300" />
+            <input id="ak-rate" type="number" min="5" max="1000" value="60" title="Rate limit per minute" class="w-28 px-3 py-2 rounded-xl border border-slate-300" />
+            <button type="submit" class="px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white font-bold hover:opacity-95">+ Generate API Key</button>
+          </form>
+
+          <!-- One-Time Created Key Copy Banner -->
+          <div id="ak-created-box" class="hidden p-4 rounded-xl border border-emerald-500/40 bg-emerald-500/10 space-y-2">
+            <div class="text-xs font-bold text-emerald-500">✅ New API Key Generated — Copy it now (it won't be shown in full again):</div>
+            <div class="flex items-center gap-2">
+              <code id="ak-created-val" class="flex-1 px-3 py-2 rounded-lg bg-slate-950 text-emerald-400 text-xs font-mono select-all overflow-x-auto"></code>
+              <button id="ak-copy-new" type="button" class="px-3.5 py-2 rounded-lg bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 shrink-0">📋 Copy</button>
+            </div>
+          </div>
+
+          <!-- Keys Table -->
+          <div class="overflow-x-auto border border-slate-200 dark:border-slate-700 rounded-xl">
+            <table class="w-full text-left border-collapse">
+              <thead class="adm-thead bg-slate-50 border-b border-slate-200 text-[11px] uppercase tracking-wider text-slate-500">
+                <tr>
+                  <th class="px-4 py-2.5">Name &amp; Prefix</th>
+                  <th class="px-4 py-2.5">Status</th>
+                  <th class="px-4 py-2.5">Requests</th>
+                  <th class="px-4 py-2.5">Last Used</th>
+                  <th class="px-4 py-2.5 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="apikeys-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Gemini AI API Key Configuration -->
+        <div class="adm-card bg-white border border-slate-200 rounded-2xl p-6 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="adm-title font-extrabold text-sm text-slate-900">🤖 Google Gemini AI API Key (Optional)</h2>
+              <p class="adm-muted text-xs text-slate-500">Power AI PDF Chat &amp; Summarizer with Google Gemini AI (leave blank for 100% offline mode).</p>
+            </div>
+            <span id="ak-gemini-badge" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-500/15 text-slate-400">Checking...</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <input id="ak-gemini-input" type="password" placeholder="Paste your Gemini API Key (AIza...)" class="flex-1 min-w-[240px] px-3.5 py-2 rounded-xl border border-slate-300" />
+            <button id="btn-save-gemini" type="button" class="px-4 py-2 rounded-xl bg-indigo-600 text-white font-bold hover:bg-indigo-700">Save Gemini Key</button>
+            <button id="btn-clear-gemini" type="button" class="px-3.5 py-2 rounded-xl bg-rose-500/15 text-rose-500 font-semibold hover:bg-rose-500/25">Clear</button>
+          </div>
+        </div>
+
+        <!-- Ollama API Key & Endpoint Configuration -->
+        <div class="adm-card bg-white border border-slate-200 rounded-2xl p-6 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="adm-title font-extrabold text-sm text-slate-900">🦙 Ollama API Key &amp; Model (Cloud or Local)</h2>
+              <p class="adm-muted text-xs text-slate-500">Paste your Ollama Cloud API key (e.g. <code class="px-1 py-0.5 rounded bg-slate-500/15">https://ollama.com</code>) or local URL — zero downloads required.</p>
+            </div>
+            <span id="ak-ollama-badge" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-500/15 text-slate-400">Checking...</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-2 text-xs">
+            <input id="ak-ollama-url" type="url" value="https://ollama.com" placeholder="Ollama API URL (https://ollama.com)" class="px-3 py-2 rounded-xl border border-slate-300" />
+            <input id="ak-ollama-model" type="text" value="llama3.2" placeholder="Model (e.g. llama3.2)" class="px-3 py-2 rounded-xl border border-slate-300" />
+            <input id="ak-ollama-key" type="password" placeholder="Paste Ollama API Key..." class="px-3 py-2 rounded-xl border border-slate-300" />
+            <div class="flex items-center gap-1.5">
+              <button id="btn-save-ollama" type="button" class="flex-1 px-3 py-2 rounded-xl bg-emerald-600 text-white font-bold hover:bg-emerald-700">Save Ollama</button>
+              <button id="btn-clear-ollama" type="button" class="px-3 py-2 rounded-xl bg-rose-500/15 text-rose-500 font-semibold hover:bg-rose-500/25">Clear</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Ready-to-Use API Code Examples -->
+        <div class="adm-card bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="adm-title font-extrabold text-sm text-slate-900">⚡ Quick Integration Snippets</h2>
+              <p class="adm-muted text-xs text-slate-500">Copy-paste ready examples for cURL, JavaScript, and Python.</p>
+            </div>
+            <div class="flex items-center gap-2 text-xs">
+              <select id="api-ex-endpoint" class="px-3 py-1.5 rounded-xl border border-slate-300 font-semibold">
+                <option value="ping">GET /api/v1/ping (Test Key)</option>
+                <option value="compress">POST /api/tools/compress</option>
+                <option value="recolor">POST /api/tools/recolor</option>
+                <option value="ocr">POST /api/tools/ocr</option>
+                <option value="pdf_to_word">POST /api/tools/pdf-to-word</option>
+                <option value="ai_chat">POST /api/tools/ai-chat</option>
+                <option value="lock">POST /api/tools/lock</option>
+              </select>
+              <select id="api-ex-lang" class="px-3 py-1.5 rounded-xl border border-slate-300 font-semibold">
+                <option value="curl">cURL</option>
+                <option value="js">JavaScript (fetch)</option>
+                <option value="py">Python (requests)</option>
+              </select>
+              <button id="btn-copy-snippet" type="button" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 text-white font-bold hover:bg-emerald-700">📋 Copy</button>
+            </div>
+          </div>
+          <pre id="api-ex-code" class="p-4 rounded-xl bg-slate-950 text-sky-300 text-xs font-mono overflow-x-auto leading-relaxed"></pre>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2"></div>
+
+  <script src="/assets/config.js?v=14"></script>
+  <script src="/assets/doyel-bird.js?v=14"></script>
+  <script src="/assets/admin.js?v=18"></script>
+</body>
+</html>

@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RimX — We Help With Your PDF Tasks</title>
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#4f46e5" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.1/fabric.min.js"></script>
+  <style>
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    .rimx-surface { background-color: #f4f5fb; }
+    html.dark body { background-color: #0b1120; color: #f1f5f9; }
+    html.dark header, html.dark footer, html.dark #mega-menu-panel, html.dark #tool-modal-dialog {
+      background-color: #0f172a !important;
+      border-color: #1e293b !important;
+      color: #f1f5f9;
+    }
+    html.dark .rimx-hero { background-color: #0b1120 !important; }
+    html.dark .rimx-wave path { fill: #111827; }
+    html.dark .rimx-surface { background-color: #111827 !important; }
+    html.dark .rimx-card {
+      background-color: #1e293b !important;
+      border-color: #334155 !important;
+    }
+    html.dark .rimx-card:hover { border-color: #6366f1 !important; }
+    html.dark .rimx-card h3 { color: #f8fafc !important; }
+    html.dark .rimx-card p { color: #94a3b8 !important; }
+    html.dark .rimx-info-sec { background-color: #0b1120 !important; border-color: #1e293b !important; }
+    html.dark .rimx-info-card { background-color: #111827 !important; border-color: #1e293b !important; }
+    html.dark .rimx-info-card h3, html.dark h1, html.dark h2 { color: #f8fafc !important; }
+    html.dark #tool-search { background-color: #1e293b; border-color: #334155; color: #f8fafc; }
+    html.dark #all-tools-btn { background-color: #1e293b; color: #e2e8f0; }
+    html.dark .rimx-nav-link { color: #cbd5e1; }
+    html.dark .rimx-nav-btn {
+      background-color: #1e293b !important;
+      border-color: #334155 !important;
+      color: #e2e8f0 !important;
+    }
+    html.dark .rimx-nav-btn:hover {
+      background-color: #334155 !important;
+      border-color: #6366f1 !important;
+    }
+    html.dark #mega-menu-panel .rimx-mega-item { color: #e2e8f0 !important; }
+    html.dark #mega-menu-panel .rimx-mega-item:hover { background-color: rgba(99, 102, 241, 0.2) !important; color: #a5b4fc !important; }
+    html.dark #tool-modal-dialog input,
+    html.dark #tool-modal-dialog select,
+    html.dark #tool-modal-dialog textarea,
+    html.dark #account-modal input {
+      background-color: #1e293b !important;
+      border-color: #334155 !important;
+      color: #f8fafc !important;
+    }
+    html.dark #tool-modal-dialog label,
+    html.dark #tool-modal-dialog p,
+    html.dark #tool-modal-dialog h3 { color: #e2e8f0; }
+    html.dark #tool-modal-dialog .bg-slate-50,
+    html.dark #tool-modal-dialog .bg-white {
+      background-color: #1e293b !important;
+      border-color: #334155 !important;
+    }
+    /* PDF Editor Dark Mode Overrides (keep PDF pages crisp white) */
+    html.dark #ed-root-shell,
+    html.dark #ed-pages-scroll {
+      background-color: #0b1120 !important;
+    }
+    html.dark #ed-toolbar,
+    html.dark #ed-bottom-bar {
+      background-color: #0f172a !important;
+      border-color: #334155 !important;
+    }
+    html.dark #ed-hint-strip {
+      background-color: #1e293b !important;
+      border-color: #334155 !important;
+      color: #cbd5e1 !important;
+    }
+    html.dark #ed-toolbar .ed-tool-btn,
+    html.dark #ed-toolbar .ed-dd-btn,
+    html.dark #ed-toolbar #ed-bold,
+    html.dark .ed-page-bar button,
+    html.dark .ed-insert-end-btn {
+      color: #e2e8f0 !important;
+      border-color: #334155 !important;
+    }
+    html.dark #ed-toolbar .ed-tool-btn.bg-sky-600,
+    html.dark #ed-toolbar .ed-tool-btn.bg-indigo-600,
+    html.dark #ed-toolbar .ed-tool-btn.bg-fuchsia-600,
+    html.dark #ed-toolbar #ed-bold.bg-sky-600 {
+      color: #ffffff !important;
+    }
+    html.dark #ed-recolor-bar select {
+      background-color: #ffffff !important;
+      color: #0f172a !important;
+    }
+    html.dark #ed-toolbar .ed-dd-menu {
+      background-color: #1e293b !important;
+      border-color: #334155 !important;
+      color: #e2e8f0 !important;
+    }
+    html.dark #ed-toolbar .ed-dd-menu button:hover {
+      background-color: #334155 !important;
+    }
+    html.dark #ed-pages-scroll .ed-page-stage {
+      background-color: #ffffff !important;
+      border-color: #475569 !important;
+    }
+
+    /* RimX Animated Logo */
+    @keyframes rimx-gradient {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+    @keyframes rimx-sheen {
+      0%, 72% { transform: translateX(-160%) skewX(-24deg); }
+      100% { transform: translateX(220%) skewX(-24deg); }
+    }
+    @keyframes rimx-float {
+      0%, 100% { transform: translateY(0px); box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25); }
+      50% { transform: translateY(-2px); box-shadow: 0 8px 18px rgba(124, 58, 237, 0.4); }
+    }
+    .rimx-logo-icon {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(135deg, #4f46e5, #7c3aed, #06b6d4, #4f46e5);
+      background-size: 260% 260%;
+      animation: rimx-gradient 5s ease infinite, rimx-float 3.2s ease-in-out infinite;
+      transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .rimx-logo-icon::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      width: 55%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.48), transparent);
+      animation: rimx-sheen 4s ease-in-out infinite;
+    }
+    .rimx-logo:hover .rimx-logo-icon {
+      transform: scale(1.1) rotate(-6deg);
+    }
+    .rimx-logo-text {
+      background: linear-gradient(90deg, #4f46e5, #7c3aed, #06b6d4, #4f46e5);
+      background-size: 220% auto;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: rimx-gradient 5s linear infinite;
+      transition: letter-spacing 0.25s ease;
+    }
+    .rimx-logo:hover .rimx-logo-text {
+      letter-spacing: 0.03em;
+    }
+
+    /* Animated Tool Card Icon Badges (All 41 Tools) */
+    @keyframes tool-idle-bob {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-2px); }
+    }
+    @keyframes tool-wiggle {
+      0%, 100% { transform: rotate(0deg) scale(1.12); }
+      25% { transform: rotate(-12deg) scale(1.16); }
+      75% { transform: rotate(12deg) scale(1.16); }
+    }
+    @keyframes tool-spin {
+      0% { transform: rotate(0deg) scale(1.12); }
+      100% { transform: rotate(360deg) scale(1.12); }
+    }
+    @keyframes tool-pop {
+      0%, 100% { transform: scale(1.08) translateY(0); }
+      50% { transform: scale(1.22) translateY(-3px); }
+    }
+    @keyframes tool-pulse-glow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(99, 102, 241, 0.25); }
+      50% { box-shadow: 0 0 12px 2px rgba(124, 58, 237, 0.45); }
+    }
+    .rimx-tool-icon {
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.22s ease;
+    }
+    .rimx-tool-icon::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      width: 60%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.42), transparent);
+      transform: translateX(-160%) skewX(-24deg);
+      transition: transform 0.55s ease;
+    }
+    .rimx-card:hover .rimx-tool-icon::after,
+    .rimx-mega-item:hover .rimx-tool-icon::after {
+      transform: translateX(220%) skewX(-24deg);
+    }
+    .rimx-card:hover .rimx-tool-icon {
+      animation: tool-pulse-glow 1.4s ease-in-out infinite;
+      transform: scale(1.12);
+    }
+    .rimx-card:hover .rimx-icon-glyph.anim-wiggle,
+    .rimx-mega-item:hover .rimx-icon-glyph.anim-wiggle {
+      display: inline-block;
+      animation: tool-wiggle 0.55s ease-in-out infinite;
+    }
+    .rimx-card:hover .rimx-icon-glyph.anim-spin,
+    .rimx-mega-item:hover .rimx-icon-glyph.anim-spin {
+      display: inline-block;
+      animation: tool-spin 0.85s linear infinite;
+    }
+    .rimx-card:hover .rimx-icon-glyph.anim-pop,
+    .rimx-mega-item:hover .rimx-icon-glyph.anim-pop {
+      display: inline-block;
+      animation: tool-pop 0.6s ease-in-out infinite;
+    }
+    html.dark .rimx-mode-local {
+      background-color: rgba(99, 102, 241, 0.2) !important;
+      color: #a5b4fc !important;
+      border: 1px solid rgba(99, 102, 241, 0.35);
+    }
+    html.dark .rimx-mode-server {
+      background-color: rgba(148, 163, 184, 0.14) !important;
+      color: #cbd5e1 !important;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+    }
+
+    /* Modern Raycast-style 3D Tilt + Spotlight Card */
+    .rimx-card {
+      position: relative;
+      overflow: hidden;
+      transform-style: preserve-3d;
+      will-change: transform;
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+    .rimx-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      background: radial-gradient(220px circle at var(--mx, 50%) var(--my, 50%), rgba(99, 102, 241, 0.18), rgba(6, 182, 212, 0.06) 45%, transparent 72%);
+    }
+    html.dark .rimx-card::before {
+      background: radial-gradient(220px circle at var(--mx, 50%) var(--my, 50%), rgba(129, 140, 248, 0.26), rgba(34, 211, 238, 0.1) 45%, transparent 72%);
+    }
+    .rimx-card:hover::before {
+      opacity: 1;
+    }
+    #rimx-trail-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 9999;
+    }
+    @media (pointer: coarse) {
+      #rimx-trail-canvas, #rimx-bird { display: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-white text-slate-900 min-h-screen flex flex-col">
+  <!-- Maintenance Mode Full-Screen Overlay -->
+  <div id="rimx-maintenance" class="hidden fixed inset-0 z-[10000] bg-slate-950/95 backdrop-blur-md flex items-center justify-center p-6 text-center text-white">
+    <div class="max-w-md space-y-4">
+      <div class="text-5xl">🚧</div>
+      <h2 class="text-2xl font-extrabold">Maintenance Mode</h2>
+      <p id="rimx-maintenance-msg" class="text-sm text-slate-300"></p>
+    </div>
+  </div>
+
+  <!-- Live Admin Announcement Banner -->
+  <div id="rimx-announcement" class="hidden bg-gradient-to-r from-indigo-600 via-violet-600 to-cyan-600 text-white text-xs font-semibold px-4 py-2 text-center relative">
+    <span id="rimx-announcement-text"></span>
+    <button id="rimx-announcement-close" type="button" class="absolute right-3 top-1/2 -translate-y-1/2 opacity-80 hover:opacity-100 font-bold">✕</button>
+  </div>
+
+  <!-- RimX Top Navbar -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-5 min-w-0">
+        <a href="/" class="rimx-logo flex items-center gap-2 shrink-0">
+          <div class="rimx-logo-icon w-9 h-9 rounded-xl text-white font-extrabold text-base flex items-center justify-center">
+            R
+          </div>
+          <span class="rimx-logo-text font-extrabold text-xl tracking-tight">RimX</span>
+        </a>
+
+        <nav class="hidden md:flex items-center gap-4 text-xs font-semibold text-slate-700 whitespace-nowrap">
+          <button id="all-tools-btn" type="button" class="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 transition inline-flex items-center gap-1 shrink-0 whitespace-nowrap">
+            All Tools <span id="all-tools-caret" class="text-[10px]">▾</span>
+          </button>
+          <a href="#" data-open-tool="editor" class="rimx-nav-link hover:text-indigo-500 transition">Edit</a>
+          <a href="#" data-open-tool="compress" class="rimx-nav-link hover:text-indigo-500 transition">Compress</a>
+          <a href="#" data-open-tool="merge" class="rimx-nav-link hover:text-indigo-500 transition">Merge</a>
+          <a href="#" data-open-tool="fill_sign" class="rimx-nav-link hover:text-indigo-500 transition">Fill &amp; Sign</a>
+          <a href="#" data-open-tool="ai_pdf_chat" class="rimx-nav-link hover:text-indigo-500 transition">AI Chat</a>
+          <a href="/pricing" class="rimx-nav-link hover:text-indigo-500 transition">Pricing</a>
+          <a href="/desktop" class="rimx-nav-link hover:text-indigo-500 transition">Desktop</a>
+        </nav>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0 whitespace-nowrap">
+        <span id="health-pill" title="Checking server..." class="hidden sm:inline-flex items-center justify-center w-7 h-7 rounded-lg rimx-nav-btn border border-slate-200 bg-slate-50">
+          <span id="health-dot" class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
+          <span id="health-text" class="sr-only">Checking server...</span>
+        </span>
+        <button id="cmdk-trigger" type="button" title="Quick Search (Ctrl+K)" class="rimx-nav-btn hidden sm:inline-flex items-center px-2.5 h-8 rounded-lg border border-slate-200 bg-white hover:bg-indigo-50 text-[11px] font-semibold text-slate-600 transition">
+          ⌘K
+        </button>
+        <button data-open-tool="recent_history" type="button" title="Recent Local Files" class="rimx-nav-btn hidden sm:inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-200 bg-white hover:bg-indigo-50 text-xs transition">
+          🕘
+        </button>
+        <button id="lang-toggle" type="button" title="Switch Language (English / বাংলা)" class="rimx-nav-btn px-2.5 h-8 rounded-lg border border-slate-200 bg-white hover:bg-indigo-50 text-[11px] font-bold text-indigo-600 transition">
+          বাং
+        </button>
+        <button id="pwa-install-btn" type="button" title="Install RimX App" class="hidden px-2.5 h-8 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-semibold transition inline-flex items-center gap-1">
+          ⬇ App
+        </button>
+        <button id="bird-sound-toggle" type="button" title="Toggle Doyel Sound" class="rimx-nav-btn w-8 h-8 rounded-lg border border-slate-200 bg-white hover:bg-indigo-50 text-sm flex items-center justify-center transition">
+          🐦
+        </button>
+        <button id="theme-toggle" type="button" title="Toggle Dark/Light Mode" class="rimx-nav-btn w-8 h-8 rounded-lg border border-slate-200 bg-white hover:bg-indigo-50 text-sm flex items-center justify-center transition">
+          🌙
+        </button>
+        <button id="user-account-btn" type="button" class="rimx-nav-btn px-3 h-8 rounded-lg border border-slate-200 bg-white hover:bg-indigo-50 text-xs font-semibold text-slate-700 transition inline-flex items-center gap-1">
+          👤 Account
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- RimX Full-Width "All Tools" Mega-Menu -->
+  <div id="mega-menu-backdrop" class="hidden fixed inset-x-0 top-16 bottom-0 z-30 bg-indigo-950/35 backdrop-blur-[2px]">
+    <div id="mega-menu-panel" class="bg-white border-b border-slate-200 shadow-2xl relative">
+      <button id="mega-menu-close" type="button" title="Close menu" class="absolute top-4 right-5 w-8 h-8 rounded-full hover:bg-slate-100 text-slate-400 hover:text-slate-700 text-lg flex items-center justify-center">✕</button>
+      <div id="mega-menu-grid" class="max-w-6xl mx-auto px-6 py-7 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-6 text-xs"></div>
+    </div>
+  </div>
+
+  <!-- RimX Hero -->
+  <section class="rimx-hero bg-white pt-14 pb-10 px-4 text-center">
+    <div class="max-w-3xl mx-auto">
+      <h1 data-i18n="hero_title" class="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
+        We help with your PDF tasks
+      </h1>
+      <p data-i18n="hero_sub" class="text-indigo-600 font-semibold mt-2 text-base sm:text-lg">
+        Easy, pleasant and productive PDF editor — 100% Local-First
+      </p>
+
+      <div class="mt-7 flex flex-col items-center gap-3">
+        <button data-open-tool="editor" class="px-6 py-3 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white font-semibold text-sm shadow-md shadow-indigo-500/20 transition inline-flex items-center gap-2">
+          <span data-i18n="hero_cta">Edit a PDF document — it's free</span> <span>›</span>
+        </button>
+        <a href="#tools-hub" data-i18n="hero_or" class="text-xs text-slate-500 hover:text-indigo-600 transition">
+          or choose one of our 47 PDF tools (or press Ctrl+K / drop a PDF anywhere) ⌄
+        </a>
+      </div>
+
+      <div class="mt-6 max-w-lg mx-auto">
+        <input
+          id="tool-search"
+          type="text"
+          placeholder="Search all 40+ PDF tools (e.g. deskew, bates, excel, crop, split in half, ocr)..."
+          class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+        />
+      </div>
+    </div>
+  </section>
+
+  <!-- Soft Indigo-Tint Wave Transition -->
+  <div class="rimx-hero w-full overflow-hidden leading-none bg-white">
+    <svg viewBox="0 0 1440 54" fill="none" xmlns="http://www.w3.org/2000/svg" class="rimx-wave w-full h-10 sm:h-14" preserveAspectRatio="none">
+      <path d="M0 24C240 60 480 0 720 24C960 48 1200 6 1440 28V54H0V24Z" fill="#f4f5fb" />
+    </svg>
+  </div>
+
+  <!-- All 9 Categorized RimX Sections -->
+  <main id="tools-hub" class="rimx-surface flex-1 pb-16 pt-4">
+    <div id="sections-container" class="max-w-6xl mx-auto px-4 sm:px-6 space-y-10"></div>
+  </main>
+
+  <!-- Works the way you work (Clean Consumer SaaS Section) -->
+  <section class="rimx-info-sec bg-white py-14 px-4 border-t border-slate-100">
+    <div class="max-w-4xl mx-auto text-center">
+      <h2 class="text-2xl font-extrabold text-slate-800">Works the way you work</h2>
+      <p class="text-sm text-slate-500 mt-1">Fast, private, and effortless PDF tools on the Web or Desktop</p>
+      <div class="mt-8 grid grid-cols-1 md:grid-cols-2 gap-6 text-left">
+        <div class="rimx-info-card bg-white border border-slate-200 rounded-2xl p-7 shadow-xs">
+          <div class="text-2xl mb-3">🌐</div>
+          <h3 class="font-bold text-slate-900">RimX Web</h3>
+          <p class="text-xs text-slate-500 mt-2 leading-relaxed">
+            Edit text, crop, recolor, replace images, merge, split, compress, and sign PDFs directly in your browser. Works on Windows, Mac, Linux, and mobile — no installation required.
+          </p>
+        </div>
+        <div class="rimx-info-card bg-white border border-slate-200 rounded-2xl p-7 shadow-xs">
+          <div class="text-2xl mb-3">🛡️</div>
+          <h3 class="font-bold text-slate-900">Private &amp; Secure by Design</h3>
+          <p class="text-xs text-slate-500 mt-2 leading-relaxed">
+            Your documents stay strictly private. Core editing runs right on your device, and processed files are automatically deleted shortly after download.
+          </p>
+          <a href="/desktop" class="inline-block mt-3 text-xs font-bold text-indigo-500 hover:underline">Explore RimX Desktop →</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer id="rimx-footer" class="border-t border-slate-200 bg-slate-50 py-8 text-center text-xs text-slate-500">
+    © RimX PDF Suite • All-in-One PDF Editor &amp; Tools • <a href="/pricing" class="hover:text-indigo-500">Pricing</a> • <a href="/desktop" class="hover:text-indigo-500">Desktop</a>
+  </footer>
+
+  <!-- Tool Workspace Modal -->
+  <div id="tool-modal" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-2 sm:p-4">
+    <div id="tool-modal-dialog" class="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[95vh] flex flex-col overflow-hidden transition-all">
+      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3 min-w-0">
+          <span id="modal-icon" class="text-2xl"></span>
+          <div class="min-w-0">
+            <h2 id="modal-title" class="font-bold text-slate-900 truncate"></h2>
+            <p id="modal-subtitle" class="text-xs text-slate-500 truncate"></p>
+          </div>
+        </div>
+        <div class="flex items-center gap-3 shrink-0">
+          <span id="modal-badge" class="hidden sm:inline-block"></span>
+          <button id="modal-close" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold flex items-center justify-center">✕</button>
+        </div>
+      </div>
+      <div id="modal-body" class="p-6 overflow-y-auto flex-1"></div>
+    </div>
+  </div>
+
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2"></div>
+  <canvas id="rimx-trail-canvas"></canvas>
+
+  <!-- Command Palette (Ctrl + K) -->
+  <div id="cmdk-modal" class="fixed inset-0 z-50 hidden items-start justify-center pt-[12vh] bg-slate-950/60 backdrop-blur-xs p-4">
+    <div class="w-full max-w-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl overflow-hidden">
+      <div class="flex items-center gap-2.5 px-4 py-3 border-b border-slate-200 dark:border-slate-800">
+        <span class="text-indigo-500 font-bold">⌘K</span>
+        <input id="cmdk-input" type="text" placeholder="Type a PDF tool name (e.g. compare, qr, redact, audio, batch, merge)..." class="flex-1 bg-transparent text-sm outline-none text-slate-900 dark:text-slate-100" />
+        <kbd class="px-1.5 py-0.5 text-[10px] rounded bg-slate-100 dark:bg-slate-800 text-slate-500">ESC</kbd>
+      </div>
+      <div id="cmdk-list" class="max-h-80 overflow-y-auto p-2 space-y-0.5"></div>
+    </div>
+  </div>
+
+  <!-- Drag & Drop Anywhere Overlay -->
+  <div id="global-drop-overlay" class="fixed inset-0 z-50 hidden items-center justify-center bg-indigo-950/70 backdrop-blur-sm pointer-events-none">
+    <div class="border-2 border-dashed border-cyan-300 rounded-3xl px-12 py-10 text-center text-white bg-indigo-900/50">
+      <div class="text-5xl mb-3">📄</div>
+      <div class="text-xl font-extrabold">Drop your PDF anywhere on RimX</div>
+      <div class="text-xs text-indigo-200 mt-1">We'll open a smart quick-action menu for your file</div>
+    </div>
+  </div>
+
+  <!-- Smart Quick-Action Picker after Dropping a File -->
+  <div id="drop-picker-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4">
+    <div class="w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="font-extrabold text-slate-900 dark:text-white">What would you like to do?</h3>
+          <p id="drop-picker-filename" class="text-xs text-indigo-600 font-medium mt-0.5"></p>
+        </div>
+        <button id="drop-picker-close" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 font-bold">✕</button>
+      </div>
+      <div id="drop-picker-actions" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
+    </div>
+  </div>
+
+  <!-- User Account & SaaS Plan Modal -->
+  <div id="account-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4">
+    <div class="w-full max-w-md max-h-[90vh] overflow-y-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-extrabold text-slate-900 dark:text-white">RimX Account</h3>
+        <button id="account-close" class="w-7 h-7 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 font-bold text-xs">✕</button>
+      </div>
+      <div id="account-guest" class="space-y-3">
+        <div class="flex gap-2 text-xs font-semibold">
+          <button id="acc-tab-login" class="flex-1 py-1.5 rounded-lg bg-indigo-600 text-white">Sign In</button>
+          <button id="acc-tab-reg" class="flex-1 py-1.5 rounded-lg bg-slate-100 text-slate-700">Create Free Account</button>
+        </div>
+        <form id="acc-form" class="space-y-2.5">
+          <input id="acc-hp" type="text" name="website" tabindex="-1" autocomplete="off" class="hidden" aria-hidden="true" />
+          <input id="acc-name" type="text" placeholder="Full Name" class="hidden w-full px-3 py-2 text-sm border rounded-xl bg-white text-slate-900" />
+          <input id="acc-email" type="email" required placeholder="Email address" class="w-full px-3 py-2 text-sm border rounded-xl bg-white text-slate-900" />
+          <div class="relative">
+            <input id="acc-pass" type="password" required minlength="8" placeholder="Password (min 8 chars, letter + number)" class="w-full px-3 py-2 pr-10 text-sm border rounded-xl bg-white text-slate-900" />
+            <button id="acc-pass-eye" type="button" title="Show/Hide Password" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 text-sm">👁️</button>
+          </div>
+          <div id="acc-pass-strength" class="hidden space-y-1">
+            <div class="w-full h-1.5 rounded-full bg-slate-200 overflow-hidden">
+              <div id="acc-pass-bar" class="h-full rounded-full transition-all duration-200" style="width: 0%"></div>
+            </div>
+            <div id="acc-pass-hint" class="text-[11px] font-medium text-slate-500">Use 8+ chars with a letter &amp; number</div>
+          </div>
+          <input id="acc-pass-confirm" type="password" placeholder="Confirm Password" class="hidden w-full px-3 py-2 text-sm border rounded-xl bg-white text-slate-900" />
+          <input id="acc-2fa-code" type="text" inputmode="numeric" maxlength="6" placeholder="📱 6-digit Authenticator App 2FA Code" class="hidden w-full px-3 py-2 text-center font-mono font-bold tracking-widest text-sm border-2 border-indigo-400 rounded-xl bg-indigo-50/40 text-slate-900" />
+          <label id="acc-remember-wrap" class="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer select-none">
+            <input id="acc-remember" type="checkbox" checked class="w-3.5 h-3.5 accent-indigo-600" />
+            <span>Remember me on this device (30 days)</span>
+          </label>
+          <label id="acc-terms-wrap" class="hidden flex items-start gap-2 text-[11px] text-slate-600 dark:text-slate-300 cursor-pointer select-none">
+            <input id="acc-terms" type="checkbox" class="w-3.5 h-3.5 mt-0.5 accent-indigo-600" />
+            <span>I agree to RimX PDF Suite's Terms of Service &amp; Privacy Policy.</span>
+          </label>
+          <div id="acc-turnstile-slot" class="hidden flex justify-center pt-1"></div>
+          <button id="acc-submit" type="submit" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white font-semibold text-sm">Sign In</button>
+          <div id="acc-forgot-wrap" class="flex items-center justify-between pt-0.5 text-xs">
+            <button id="acc-forgot-link" type="button" class="font-semibold text-indigo-600 hover:underline">Forgot password?</button>
+            <button id="acc-otplogin-link" type="button" class="hidden font-semibold text-emerald-600 hover:underline">✉️ Sign in with Email OTP</button>
+          </div>
+          <div id="acc-google-wrap" class="hidden pt-2 space-y-2.5">
+            <div class="flex items-center gap-2 text-[11px] text-slate-400">
+              <div class="flex-1 h-px bg-slate-200 dark:bg-slate-700"></div>
+              <span>or</span>
+              <div class="flex-1 h-px bg-slate-200 dark:bg-slate-700"></div>
+            </div>
+            <div id="acc-google-btn-slot" class="flex justify-center"></div>
+          </div>
+        </form>
+
+        <!-- Passwordless Email OTP Login Box -->
+        <div id="acc-otplogin-box" class="hidden space-y-2.5 pt-1">
+          <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 font-semibold">
+            ✉️ Sign in without a password via Email OTP
+          </div>
+          <div class="flex gap-1.5">
+            <input id="acc-lotp-email" type="email" placeholder="Your account email" class="flex-1 px-3 py-2 text-sm border rounded-xl bg-white text-slate-900" />
+            <button id="acc-lotp-send" type="button" class="px-3 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 shrink-0">Send Code</button>
+          </div>
+          <div id="acc-lotp-step2" class="hidden space-y-2 pt-1">
+            <input id="acc-lotp-code" type="text" inputmode="numeric" maxlength="6" placeholder="6-digit login code" class="w-full px-3 py-2 text-center font-mono font-bold tracking-widest text-sm border rounded-xl bg-white text-slate-900" />
+            <button id="acc-lotp-verify" type="button" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 text-white font-semibold text-sm">Sign In with Code</button>
+          </div>
+          <div class="text-center pt-1">
+            <button id="acc-lotp-back" type="button" class="text-xs text-slate-500 hover:underline">← Back to Password Sign In</button>
+          </div>
+        </div>
+
+        <!-- Email OTP Verification Box -->
+        <div id="acc-otp-box" class="hidden space-y-3 pt-1">
+          <div class="p-3 rounded-xl bg-indigo-50 border border-indigo-200 text-xs text-indigo-900">
+            <div class="font-bold">📧 Verify your email</div>
+            <div class="mt-0.5">Enter the 6-digit code sent to <span id="acc-otp-email-label" class="font-bold"></span></div>
+          </div>
+          <input id="acc-otp-code" type="text" inputmode="numeric" maxlength="6" placeholder="000000" class="w-full px-3 py-2.5 text-center text-xl font-extrabold tracking-[0.4em] font-mono border rounded-xl bg-white text-slate-900" />
+          <button id="acc-otp-verify" type="button" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 text-white font-semibold text-sm">Verify &amp; Sign In</button>
+          <div class="flex items-center justify-between text-xs pt-1">
+            <button id="acc-otp-resend" type="button" class="font-semibold text-indigo-600 hover:underline">↻ Resend Code</button>
+            <button id="acc-otp-back" type="button" class="text-slate-500 hover:underline">← Back</button>
+          </div>
+        </div>
+
+        <!-- Forgot / Reset Password Box -->
+        <div id="acc-reset-box" class="hidden space-y-2.5 pt-1">
+          <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 font-semibold">
+            🔑 Reset your password via Email OTP
+          </div>
+          <div class="flex gap-1.5">
+            <input id="acc-reset-email" type="email" placeholder="Your account email" class="flex-1 px-3 py-2 text-sm border rounded-xl bg-white text-slate-900" />
+            <button id="acc-reset-send" type="button" class="px-3 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700 shrink-0">Send Code</button>
+          </div>
+          <div id="acc-reset-step2" class="hidden space-y-2 pt-1">
+            <input id="acc-reset-otp" type="text" inputmode="numeric" maxlength="6" placeholder="6-digit OTP code" class="w-full px-3 py-2 text-center font-mono font-bold tracking-widest text-sm border rounded-xl bg-white text-slate-900" />
+            <input id="acc-reset-newpass" type="password" minlength="8" placeholder="New password (8+ chars, letter + number)" class="w-full px-3 py-2 text-sm border rounded-xl bg-white text-slate-900" />
+            <button id="acc-reset-submit" type="button" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white font-semibold text-sm">Reset Password</button>
+          </div>
+          <div class="text-center pt-1">
+            <button id="acc-reset-back" type="button" class="text-xs text-slate-500 hover:underline">← Back to Sign In</button>
+          </div>
+        </div>
+      </div>
+      <div id="account-signed-in" class="hidden space-y-3 text-xs">
+        <div class="p-4 rounded-xl bg-indigo-50 border border-indigo-200 space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="font-bold text-sm text-indigo-950" id="acc-user-name"></div>
+            <span id="acc-user-expiry" class="text-[10px] font-semibold text-indigo-600"></span>
+          </div>
+          <div class="text-slate-600" id="acc-user-email"></div>
+          <div class="pt-1 flex items-center gap-2">
+            <span id="acc-user-plan" class="px-2 py-0.5 rounded-full bg-indigo-600 text-white font-bold uppercase text-[10px]"></span>
+            <span id="acc-user-quota" class="text-slate-600"></span>
+          </div>
+          <div class="w-full h-1.5 rounded-full bg-indigo-200/70 overflow-hidden mt-1">
+            <div id="acc-quota-bar" class="h-full bg-indigo-600 rounded-full transition-all" style="width: 0%"></div>
+          </div>
+          <div id="acc-last-login" class="text-[10px] text-slate-500 pt-1"></div>
+        </div>
+
+        <!-- Clean Pro Upgrade Link (shown for Free users, opens /pricing) -->
+        <div id="acc-upgrade-box" class="hidden">
+          <a href="/pricing" class="flex items-center justify-between px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-white font-bold text-xs shadow-sm hover:opacity-95 transition">
+            <span>⚡ Upgrade to RimX Pro</span>
+            <span class="inline-flex items-center gap-1.5">
+              <span id="acc-pro-price" class="px-2 py-0.5 rounded-full bg-white/20 text-[10px]">৳299 / month</span>
+              <span>→</span>
+            </span>
+          </a>
+        </div>
+
+        <!-- Referral Link & Promo Code Redeem -->
+        <div class="p-3 rounded-xl border border-indigo-200 bg-slate-50 space-y-2">
+          <div class="flex items-center justify-between text-[11px] font-bold text-indigo-700">
+            <span>🤝 Your Referral Link (<span id="acc-ref-count">0</span> invited)</span>
+            <button id="acc-copy-ref" type="button" class="px-2 py-0.5 rounded bg-indigo-600 text-white text-[10px]">📋 Copy</button>
+          </div>
+          <input id="acc-ref-url" type="text" readonly class="w-full px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-[11px] font-mono text-slate-700" />
+          <div class="flex gap-1.5 pt-1">
+            <input id="acc-promo-code" type="text" placeholder="Have a Promo / Gift Code?" class="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs uppercase font-bold" />
+            <button id="acc-redeem-btn" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-bold text-xs hover:bg-emerald-700">Redeem</button>
+          </div>
+        </div>
+
+        <!-- Profile, 2FA, Sessions & Security -->
+        <details class="p-3 rounded-xl border border-slate-200 bg-slate-50 space-y-2.5">
+          <summary class="cursor-pointer font-bold text-slate-700 text-[11px] select-none">⚙️ Profile, 2FA &amp; Security Settings</summary>
+          <div class="mt-3 space-y-3">
+            <!-- Edit Name & Login Alerts -->
+            <div class="space-y-1.5">
+              <div class="flex gap-1.5">
+                <input id="acc-edit-name" type="text" placeholder="Your Full Name" class="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-900 text-xs" />
+                <button id="acc-save-profile" type="button" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white font-bold text-xs">Save</button>
+              </div>
+              <label class="flex items-center gap-2 text-[11px] text-slate-600 cursor-pointer select-none">
+                <input id="acc-alert-toggle" type="checkbox" class="w-3.5 h-3.5 accent-indigo-600" />
+                <span>🔔 Email me on new logins (Security Alert)</span>
+              </label>
+            </div>
+
+            <!-- Authenticator App 2FA -->
+            <div class="pt-2 border-t border-slate-200 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="font-bold text-[11px] text-slate-700">📱 Authenticator App 2FA</span>
+                <span id="acc-2fa-badge" class="px-2 py-0.5 rounded-full bg-slate-200 text-slate-600 text-[10px] font-bold">OFF</span>
+              </div>
+              <button id="acc-2fa-start" type="button" class="w-full py-1.5 rounded-lg border border-indigo-400 text-indigo-600 font-bold text-xs hover:bg-indigo-50">Enable 2FA (Google Authenticator)</button>
+              <div id="acc-2fa-setup-box" class="hidden p-2.5 rounded-lg bg-white border border-indigo-200 space-y-2 text-center">
+                <img id="acc-2fa-qr" src="" alt="2FA QR" class="mx-auto w-36 h-36 rounded-lg border" />
+                <div class="text-[10px] text-slate-500">Or enter key: <code id="acc-2fa-secret" class="font-bold text-indigo-700 select-all"></code></div>
+                <div class="flex gap-1.5">
+                  <input id="acc-2fa-confirm-code" type="text" inputmode="numeric" maxlength="6" placeholder="6-digit code" class="flex-1 px-2 py-1 text-center font-mono font-bold border rounded-lg text-xs" />
+                  <button id="acc-2fa-confirm-btn" type="button" class="px-3 py-1 rounded-lg bg-emerald-600 text-white font-bold text-xs">Verify</button>
+                </div>
+              </div>
+              <div id="acc-2fa-disable-box" class="hidden flex gap-1.5">
+                <input id="acc-2fa-dis-pass" type="password" placeholder="Password to disable 2FA" class="flex-1 px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-xs" />
+                <button id="acc-2fa-disable-btn" type="button" class="px-3 py-1 rounded-lg bg-rose-600 text-white font-bold text-xs">Disable</button>
+              </div>
+            </div>
+
+            <!-- Change Password -->
+            <form id="acc-chpw-form" class="pt-2 border-t border-slate-200 space-y-1.5">
+              <div class="font-bold text-[11px] text-slate-700">🔒 Change Password</div>
+              <input id="acc-old-pass" type="password" required placeholder="Current password" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-900 text-xs" />
+              <input id="acc-new-pass" type="password" required minlength="8" placeholder="New password (8+ chars, letter + number)" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-900 text-xs" />
+              <button type="submit" class="w-full py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs">Update Password</button>
+            </form>
+
+            <!-- Logout All Devices & Delete Account -->
+            <div class="pt-2 border-t border-slate-200 flex gap-2">
+              <button id="acc-logout-all" type="button" class="flex-1 py-1.5 rounded-lg border border-amber-400 text-amber-700 font-bold text-[11px] hover:bg-amber-50">🚪 Logout All Devices</button>
+              <button id="acc-delete-btn" type="button" class="px-3 py-1.5 rounded-lg bg-rose-500/15 text-rose-600 font-bold text-[11px] hover:bg-rose-500/25">🗑️ Delete Account</button>
+            </div>
+          </div>
+        </details>
+
+        <button id="acc-logout" class="w-full py-2 rounded-xl bg-slate-900 text-white font-semibold">Sign Out</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sponsor / Ad Banner (Auto-hidden for Pro / Enterprise users) -->
+  <div id="rimx-ad-banner" class="hidden max-w-5xl mx-auto my-4 px-4">
+    <a id="rimx-ad-link" href="/pricing" class="block p-3 rounded-xl border border-amber-400/40 bg-gradient-to-r from-amber-500/10 via-indigo-500/10 to-violet-500/10 text-center text-xs font-bold text-indigo-600 dark:text-amber-300 hover:opacity-90 transition"></a>
+  </div>
+
+  <!-- Homepage Offer Popup Modal (Controlled via Admin Growth Tab) -->
+  <div id="rimx-offer-modal" class="hidden fixed inset-0 z-50 items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4">
+    <div class="bg-white dark:bg-slate-900 border border-indigo-500/40 rounded-2xl shadow-2xl max-w-md w-full p-6 text-center space-y-3 relative">
+      <button id="rimx-offer-close" type="button" class="absolute top-3 right-3 w-7 h-7 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 font-bold text-xs">✕</button>
+      <div class="text-3xl">🎉</div>
+      <h3 id="rimx-offer-title" class="text-lg font-extrabold text-slate-900 dark:text-white"></h3>
+      <p id="rimx-offer-msg" class="text-xs text-slate-500 dark:text-slate-300 leading-relaxed"></p>
+      <a id="rimx-offer-btn" href="/pricing" class="inline-block mt-2 px-6 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white text-xs font-bold shadow-md">View Plans →</a>
+    </div>
+  </div>
+
+  <!-- Floating Support / Feedback & Optional WhatsApp Widget (Bottom-Right) -->
+  <div class="fixed bottom-5 right-5 z-30 flex flex-col items-end gap-2">
+    <a id="rimx-wa-float" href="#" target="_blank" rel="noopener" title="Chat on WhatsApp" class="hidden w-11 h-11 rounded-full bg-[#25D366] text-white shadow-lg flex items-center justify-center text-xl hover:scale-105 transition">💬</a>
+    <button id="rimx-fb-trigger" type="button" title="Send Feedback / Report Bug" class="px-3.5 py-2 rounded-full bg-slate-900/90 dark:bg-indigo-600 text-white text-xs font-bold shadow-lg hover:scale-105 transition">💬 Feedback</button>
+  </div>
+
+  <!-- Feedback / Bug Report Modal -->
+  <div id="rimx-fb-modal" class="hidden fixed inset-0 z-50 items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl max-w-md w-full p-6 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="font-extrabold text-sm text-slate-900 dark:text-white">💬 Send Feedback / Support</h3>
+        <button id="rimx-fb-close" type="button" class="w-7 h-7 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 font-bold text-xs">✕</button>
+      </div>
+      <form id="rimx-fb-form" class="space-y-2.5 text-xs">
+        <div class="grid grid-cols-2 gap-2">
+          <input id="fb-name" type="text" placeholder="Your Name" class="px-3 py-2 rounded-xl border border-slate-300" />
+          <select id="fb-cat" class="px-3 py-2 rounded-xl border border-slate-300">
+            <option value="support">Support</option>
+            <option value="bug">Report Bug</option>
+            <option value="feature">Feature Request</option>
+          </select>
+        </div>
+        <input id="fb-email" type="email" placeholder="Your Email (optional)" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+        <textarea id="fb-msg" rows="3" required minlength="3" placeholder="Describe your question, bug, or idea..." class="w-full px-3 py-2 rounded-xl border border-slate-300"></textarea>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white font-bold">Send to Admin Inbox</button>
+      </form>
+    </div>
+  </div>
+
+  <script src="/assets/config.js?v=25"></script>
+  <script src="/assets/doyel-bird.js?v=25"></script>
+  <script src="/assets/pdf-client-tools.js?v=25"></script>
+  <script src="/assets/pdf-editor.js?v=25"></script>
+  <script src="/assets/pdf-pro-tools.js?v=25"></script>
+  <script src="/assets/pdf-server-tools.js?v=25"></script>
+  <script src="/assets/app.js?v=29"></script>
+</body>
+</html>

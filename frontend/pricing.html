@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pricing — RimX PDF Suite</title>
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#4f46e5" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    html.dark body { background-color: #0b1120; color: #f1f5f9; }
+    html.dark header, html.dark footer { background-color: #0f172a !important; border-color: #1e293b !important; }
+    html.dark .rx-card { background-color: #1e293b !important; border-color: #334155 !important; }
+    html.dark .rx-soft { background-color: #111827 !important; border-color: #1e293b !important; }
+    html.dark .rx-title { color: #f8fafc !important; }
+    html.dark .rx-muted { color: #94a3b8 !important; }
+    html.dark input, html.dark select { background-color: #0f172a !important; border-color: #334155 !important; color: #f8fafc !important; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
+  <!-- Top Navbar -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-6">
+        <a href="/" class="flex items-center gap-2 font-extrabold text-lg">
+          <span class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 via-violet-600 to-cyan-500 text-white flex items-center justify-center shadow-sm">R</span>
+          <span class="bg-gradient-to-r from-indigo-600 via-violet-600 to-cyan-500 bg-clip-text text-transparent">RimX</span>
+        </a>
+        <nav class="hidden md:flex items-center gap-4 text-xs font-semibold text-slate-600">
+          <a href="/" class="hover:text-indigo-600">All Tools</a>
+          <a href="/pricing" class="text-indigo-600 font-bold">Pricing</a>
+          <a href="/desktop" class="hover:text-indigo-600">Desktop</a>
+        </nav>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="theme-toggle" type="button" title="Toggle Dark/Light Mode" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-sm flex items-center justify-center">🌙</button>
+        <a href="/" class="px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">Open PDF Hub →</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1">
+    <!-- Hero + Personal / Teams Tabs -->
+    <section class="max-w-5xl mx-auto px-4 pt-12 pb-8 text-center">
+      <h1 class="rx-title text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">Select a plan that's right for you</h1>
+      <p class="rx-muted text-sm text-slate-500 mt-2">Local-first privacy • 54+ PDF tools • Instant activation via Admin approval</p>
+
+      <div class="inline-flex mt-7 p-1 rounded-xl bg-slate-200/80 dark:bg-slate-800 text-xs font-bold">
+        <button id="tab-personal" type="button" class="px-5 py-2 rounded-lg bg-white text-indigo-700 shadow-xs transition">👤 Personal</button>
+        <button id="tab-teams" type="button" class="px-5 py-2 rounded-lg text-slate-600 hover:text-indigo-600 transition">👥 Teams &amp; Volume Discounts</button>
+      </div>
+    </section>
+
+    <!-- Personal Plans Grid -->
+    <section id="sec-personal" class="max-w-5xl mx-auto px-4 pb-12">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
+        <!-- Week Pass -->
+        <div class="rx-card bg-white border border-slate-200 rounded-2xl p-7 shadow-xs flex flex-col justify-between text-center">
+          <div>
+            <div class="text-sm font-bold text-slate-700 rx-title">Web Week Pass</div>
+            <div class="mt-4 flex items-baseline justify-center gap-1">
+              <span class="text-4xl font-extrabold text-slate-900 rx-title">৳99</span>
+            </div>
+            <div class="text-xs text-slate-500 mt-1">for 7 days</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">One-time payment • No auto-renewal</div>
+            <button data-select-plan="pro" data-plan-label="Web Week Pass (7 Days)" data-plan-amount="৳99" data-plan-days="7" class="mt-6 w-full py-2.5 rounded-xl border border-indigo-500 text-indigo-600 font-bold text-xs hover:bg-indigo-50 transition">
+              Select Week Pass
+            </button>
+            <ul class="mt-6 space-y-2.5 text-xs text-left text-slate-600 rx-muted border-t border-slate-200/70 pt-5">
+              <li>✓ 7 days unlimited access to RimX Web</li>
+              <li>✓ All 54+ PDF tools &amp; AI Chat unlocked</li>
+              <li>✓ Up to <span class="js-pro-mb font-semibold">150</span> MB per file</li>
+              <li class="text-slate-400">✕ Desktop offline license not included</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Monthly Pro (Recommended) -->
+        <div class="rx-card relative bg-white border-2 border-indigo-600 rounded-2xl p-7 shadow-xl shadow-indigo-500/10 flex flex-col justify-between text-center">
+          <span class="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-0.5 rounded-full bg-gradient-to-r from-indigo-600 to-violet-600 text-white text-[10px] font-extrabold uppercase tracking-wider">Most Popular</span>
+          <div>
+            <div class="text-sm font-bold text-indigo-600">RimX Pro Monthly</div>
+            <div class="mt-4 flex items-baseline justify-center gap-1">
+              <span id="pr-monthly-label" class="text-3xl sm:text-4xl font-extrabold text-slate-900 rx-title">৳299 / month</span>
+            </div>
+            <div class="text-xs text-slate-500 mt-1">Flexible monthly billing</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">Cancel anytime • Instant activation</div>
+            <button id="pr-monthly-btn" data-select-plan="pro" data-plan-label="RimX Pro Monthly (30 Days)" data-plan-amount="৳299" data-plan-days="30" class="mt-6 w-full py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white font-bold text-xs shadow-md transition">
+              Select Pro Monthly →
+            </button>
+            <ul class="mt-6 space-y-2.5 text-xs text-left text-slate-600 rx-muted border-t border-slate-200/70 pt-5">
+              <li>✓ Unlimited daily PDF tasks</li>
+              <li>✓ All Pro-Only tools (AI Chat, OCR, Batch ZIP, Translator, PKI Sign)</li>
+              <li>✓ Large files up to <span class="js-pro-mb font-semibold">150</span> MB per file</li>
+              <li>✓ Priority support &amp; zero ads</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Desktop + Web Annual -->
+        <div class="rx-card bg-white border border-slate-200 rounded-2xl p-7 shadow-xs flex flex-col justify-between text-center">
+          <div>
+            <div class="text-sm font-bold text-slate-700 rx-title">Desktop + Web Annual</div>
+            <div class="text-[11px] font-bold text-emerald-600 mt-0.5">Save 35% over monthly</div>
+            <div class="mt-3 flex items-baseline justify-center gap-1">
+              <span class="text-4xl font-extrabold text-slate-900 rx-title">৳2,299</span>
+            </div>
+            <div class="text-xs text-slate-500 mt-1">per year</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">Best value for power users</div>
+            <button data-select-plan="pro" data-plan-label="Desktop+Web Annual (1 Year)" data-plan-amount="৳2,299" data-plan-days="365" class="mt-6 w-full py-2.5 rounded-xl border border-indigo-500 text-indigo-600 font-bold text-xs hover:bg-indigo-50 transition">
+              Select Annual Plan
+            </button>
+            <ul class="mt-6 space-y-2.5 text-xs text-left text-slate-600 rx-muted border-t border-slate-200/70 pt-5">
+              <li>✓ Full 1-year access to RimX Web</li>
+              <li>✓ Full 1-year access to <a href="/desktop" class="text-indigo-600 underline">RimX Desktop App</a></li>
+              <li>✓ Unlimited files &amp; Batch ZIP processing</li>
+              <li>✓ Up to <span class="js-pro-mb font-semibold">150</span> MB per file</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- Official Payment Method Logos -->
+      <div class="mt-8 flex flex-wrap items-center justify-center gap-3">
+        <div class="h-11 px-3.5 rounded-xl bg-white border border-slate-200 shadow-xs flex items-center justify-center" title="bKash">
+          <img src="/assets/pay/bkash.svg" alt="bKash" class="h-7 w-auto object-contain" />
+        </div>
+        <div class="h-11 px-3.5 rounded-xl bg-white border border-slate-200 shadow-xs flex items-center justify-center" title="Nagad">
+          <img src="/assets/pay/nagad.svg" alt="Nagad" class="h-7 w-auto object-contain" />
+        </div>
+        <div class="h-11 px-3.5 rounded-xl bg-white border border-slate-200 shadow-xs flex items-center justify-center" title="Rocket">
+          <img src="/assets/pay/rocket.svg" alt="Rocket" class="h-7 w-auto object-contain" />
+        </div>
+        <div class="h-11 px-4 rounded-xl bg-white border border-slate-200 shadow-xs flex items-center justify-center" title="Visa">
+          <img src="/assets/pay/visa.svg" alt="Visa" class="h-4 w-auto object-contain" />
+        </div>
+        <div class="h-11 px-3.5 rounded-xl bg-white border border-slate-200 shadow-xs flex items-center justify-center" title="Mastercard">
+          <img src="/assets/pay/mastercard.svg" alt="Mastercard" class="h-6 w-auto object-contain" />
+        </div>
+      </div>
+    </section>
+
+    <!-- Teams & Enterprise Section (Toggled via tab) -->
+    <section id="sec-teams" class="hidden max-w-4xl mx-auto px-4 pb-12">
+      <div class="rx-card bg-white border-2 border-amber-500/60 rounded-2xl p-8 text-center space-y-4 shadow-md">
+        <span class="px-3 py-1 rounded-full bg-amber-500 text-white text-[10px] font-extrabold uppercase">Teams &amp; Enterprise</span>
+        <h2 class="rx-title text-2xl font-extrabold text-slate-900">RimX Enterprise — Volume Licensing</h2>
+        <p class="rx-muted text-xs text-slate-500 max-w-xl mx-auto">Deploy RimX locally across your office or team with up to 500 MB uploads, unlimited seats, dedicated white-label branding, and private server hosting.</p>
+        <div class="text-3xl font-extrabold text-amber-500">৳4,999 <span class="text-sm font-semibold text-slate-400">/ year (up to 10 seats)</span></div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs text-left max-w-2xl mx-auto pt-2">
+          <div class="p-3 rounded-xl bg-amber-500/5 border border-amber-500/20">✓ Volume discounts starting from 2+ members</div>
+          <div class="p-3 rounded-xl bg-amber-500/5 border border-amber-500/20">✓ 500 MB per file + Unlimited OCR &amp; AI Chat</div>
+          <div class="p-3 rounded-xl bg-amber-500/5 border border-amber-500/20">✓ Docker / On-Premise private deployment</div>
+        </div>
+        <button data-select-plan="enterprise" data-plan-label="RimX Enterprise (1 Year)" data-plan-amount="৳4,999" data-plan-days="365" class="mt-3 px-7 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs shadow-sm transition">
+          Request Enterprise Plan →
+        </button>
+      </div>
+    </section>
+
+    <!-- Included With All Paid Plans -->
+    <section class="rx-soft bg-slate-100 border-y border-slate-200 py-12 px-4">
+      <div class="max-w-3xl mx-auto text-center">
+        <h2 class="rx-title text-xl font-extrabold text-slate-900">Included with all paid plans</h2>
+        <ul class="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-3 text-left text-xs text-slate-700 rx-muted max-w-2xl mx-auto">
+          <li>✓ Browser-based &amp; local-first access to all 54+ PDF tools</li>
+          <li>✓ Unlimited documents, no daily or hourly limits</li>
+          <li>✓ Batch process up to 50 PDF files in one go (ZIP)</li>
+          <li>✓ Full PDF Editor with Click-to-Edit Text, Visual Crop, Recolor &amp; Image Replace</li>
+          <li>✓ Large file uploads up to <span class="js-pro-mb font-semibold">150</span> MB per file</li>
+          <li>✓ Priority support &amp; automatic temporary file cleanup</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- Forever Free Card -->
+    <section class="max-w-4xl mx-auto px-4 py-12 text-center">
+      <h2 class="rx-title text-2xl font-extrabold text-slate-900">Forever free to use</h2>
+      <p class="rx-muted text-xs text-slate-500 mt-1">No signup required for core tools. Generous daily usage.</p>
+      <div class="rx-card max-w-sm mx-auto mt-6 bg-white border border-slate-200 rounded-2xl p-7 shadow-xs">
+        <div class="text-sm font-bold text-slate-700 rx-title">Desktop + Web Free</div>
+        <div class="text-4xl font-extrabold text-slate-900 rx-title mt-3">৳0</div>
+        <div class="text-xs text-slate-400 mt-1">Free forever</div>
+        <a href="/" class="inline-block mt-5 px-6 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">Get started free</a>
+        <ul class="mt-6 space-y-2 text-xs text-left text-slate-600 rx-muted border-t border-slate-200/70 pt-4">
+          <li>✓ Up to <span class="js-free-limit font-semibold">20</span> tasks per day</li>
+          <li>✓ Files up to <span class="js-free-mb font-semibold">25</span> MB</li>
+          <li>✓ 100% browser-local PDF Editor, Merge, Split, Crop &amp; Sign</li>
+          <li>✓ No signup required</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- Common Questions (FAQ) -->
+    <section class="max-w-4xl mx-auto px-4 pb-16">
+      <h2 class="rx-title text-2xl font-extrabold text-slate-900 text-center mb-8">Common questions</h2>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs leading-relaxed">
+        <div class="rx-card bg-white border border-slate-200 rounded-2xl p-5 space-y-1.5">
+          <h3 class="rx-title font-bold text-slate-900">How do I upgrade to RimX Pro?</h3>
+          <p class="rx-muted text-slate-500">Click "Select" on any paid plan above, sign in to your RimX account, and submit your bKash / Nagad / Rocket / Bank Transaction ID. Our admin verifies and activates your Pro plan immediately.</p>
+        </div>
+        <div class="rx-card bg-white border border-slate-200 rounded-2xl p-5 space-y-1.5">
+          <h3 class="rx-title font-bold text-slate-900">Will my subscription auto-renew?</h3>
+          <p class="rx-muted text-slate-500">No surprise charges. Week Pass and manual Pro upgrades automatically return to the Free plan once your period ends unless you choose to renew.</p>
+        </div>
+        <div class="rx-card bg-white border border-slate-200 rounded-2xl p-5 space-y-1.5">
+          <h3 class="rx-title font-bold text-slate-900">Are my PDF files private &amp; secure?</h3>
+          <p class="rx-muted text-slate-500">Yes! Most tools (PDF Editor, Merge, Crop, Watermark, Fill &amp; Sign) run 100% inside your browser. Server tools run on your private RimX engine and auto-delete files shortly after processing.</p>
+        </div>
+        <div class="rx-card bg-white border border-slate-200 rounded-2xl p-5 space-y-1.5">
+          <h3 class="rx-title font-bold text-slate-900">What is RimX Desktop?</h3>
+          <p class="rx-muted text-slate-500">RimX Desktop lets you install RimX directly on Windows, Mac, Linux, or Chromebook as a fast standalone app with offline browser tools. <a href="/desktop" class="text-indigo-600 underline font-semibold">Learn more →</a></p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="border-t border-slate-200 bg-white py-6 text-center text-xs text-slate-500">
+    RimX PDF Suite • <a href="/" class="hover:text-indigo-600">PDF Hub</a> • <a href="/pricing" class="hover:text-indigo-600">Pricing</a> • <a href="/desktop" class="hover:text-indigo-600">Desktop App</a>
+  </footer>
+
+  <!-- Upgrade Checkout Modal -->
+  <div id="pr-modal" class="hidden fixed inset-0 z-50 items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4">
+    <div class="rx-card bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="rx-title font-extrabold text-sm text-slate-900">⚡ Activate Plan</h3>
+          <p id="pr-modal-plan" class="text-xs font-semibold text-indigo-600"></p>
+        </div>
+        <button id="pr-modal-close" type="button" class="w-7 h-7 rounded-full bg-slate-100 text-slate-500 font-bold text-xs">✕</button>
+      </div>
+
+      <div id="pr-need-login" class="hidden space-y-3 text-xs">
+        <div class="flex gap-2 font-semibold">
+          <button id="pr-tab-login" type="button" class="flex-1 py-1.5 rounded-lg bg-indigo-600 text-white">Sign In</button>
+          <button id="pr-tab-reg" type="button" class="flex-1 py-1.5 rounded-lg bg-slate-100 text-slate-700">Create Account</button>
+        </div>
+        <form id="pr-login-form" class="space-y-2.5">
+          <input id="pr-name" type="text" placeholder="Full Name" class="hidden w-full px-3 py-2 rounded-xl border border-slate-300" />
+          <input id="pr-email" type="email" required placeholder="Your Email" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+          <input id="pr-pass" type="password" required minlength="8" placeholder="Password (8+ chars, letter + number)" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+          <button id="pr-auth-submit" type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 text-white font-bold">Sign In &amp; Continue</button>
+        </form>
+        <div id="pr-google-wrap" class="hidden space-y-2 pt-1">
+          <div class="flex items-center gap-2 text-[11px] text-slate-400">
+            <div class="flex-1 h-px bg-slate-200"></div><span>or</span><div class="flex-1 h-px bg-slate-200"></div>
+          </div>
+          <div id="pr-google-slot" class="flex justify-center"></div>
+        </div>
+      </div>
+
+      <div id="pr-pay-box" class="hidden space-y-3 text-xs">
+        <div id="pr-instr" class="p-3 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-700 dark:text-indigo-300 leading-relaxed"></div>
+        <a id="pr-gateway-btn" href="#" target="_blank" rel="noopener" class="hidden w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-center block transition">💳 Pay Online Instantly →</a>
+        <div id="pr-account-box" class="hidden p-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 flex items-center justify-between gap-2">
+          <div>
+            <div id="pr-account-label" class="text-[10px] font-bold uppercase text-emerald-600 dark:text-emerald-400"></div>
+            <div id="pr-account-val" class="text-sm font-extrabold font-mono select-all"></div>
+          </div>
+          <button id="pr-copy-acc" type="button" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-bold hover:bg-emerald-700 shrink-0">📋 Copy</button>
+        </div>
+        <form id="pr-pay-form" class="space-y-2.5">
+          <select id="pr-method" class="w-full px-3 py-2 rounded-xl border border-slate-300">
+            <option value="bKash">bKash</option>
+            <option value="Nagad">Nagad</option>
+            <option value="Rocket">Rocket</option>
+            <option value="Bank / Card">Bank / Card</option>
+          </select>
+          <input id="pr-sender" type="text" placeholder="Your bKash / Nagad Sender Number (e.g. 017XXXXXXXX)" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+          <input id="pr-tx" type="text" required minlength="3" placeholder="Enter Payment Transaction ID (e.g. TX998877)" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white font-bold">Submit Upgrade Request</button>
+        </form>
+      </div>
+      <div id="pr-msg" class="hidden p-3 rounded-xl bg-emerald-500/15 text-emerald-600 text-xs font-semibold"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      if (localStorage.getItem("rimx_theme") === "dark") document.documentElement.classList.add("dark");
+      const themeBtn = document.getElementById("theme-toggle");
+      const syncThemeIcon = () => { themeBtn.textContent = document.documentElement.classList.contains("dark") ? "☀️" : "🌙"; };
+      syncThemeIcon();
+      themeBtn.onclick = () => {
+        const isDark = document.documentElement.classList.toggle("dark");
+        localStorage.setItem("rimx_theme", isDark ? "dark" : "light");
+        syncThemeIcon();
+      };
+
+      const tabP = document.getElementById("tab-personal");
+      const tabT = document.getElementById("tab-teams");
+      const secP = document.getElementById("sec-personal");
+      const secT = document.getElementById("sec-teams");
+      tabP.onclick = () => {
+        secP.classList.remove("hidden"); secT.classList.add("hidden");
+        tabP.className = "px-5 py-2 rounded-lg bg-white text-indigo-700 shadow-xs transition";
+        tabT.className = "px-5 py-2 rounded-lg text-slate-600 hover:text-indigo-600 transition";
+      };
+      tabT.onclick = () => {
+        secT.classList.remove("hidden"); secP.classList.add("hidden");
+        tabT.className = "px-5 py-2 rounded-lg bg-white text-indigo-700 shadow-xs transition";
+        tabP.className = "px-5 py-2 rounded-lg text-slate-600 hover:text-indigo-600 transition";
+      };
+
+      let chosenPlan = "pro";
+      let chosenLabel = "RimX Pro Monthly";
+      let paymentMethods = {};
+
+      function updateSelectedPaymentDisplay() {
+        const method = document.getElementById("pr-method").value;
+        const box = document.getElementById("pr-account-box");
+        const lbl = document.getElementById("pr-account-label");
+        const val = document.getElementById("pr-account-val");
+        let text = "";
+        let title = "";
+        if (method === "bKash" && paymentMethods.bkash?.number) {
+          title = `bKash (${paymentMethods.bkash.type || "Personal"})`;
+          text = paymentMethods.bkash.number;
+        } else if (method === "Nagad" && paymentMethods.nagad?.number) {
+          title = `Nagad (${paymentMethods.nagad.type || "Personal"})`;
+          text = paymentMethods.nagad.number;
+        } else if (method === "Rocket" && paymentMethods.rocket?.number) {
+          title = `Rocket (${paymentMethods.rocket.type || "Personal"})`;
+          text = paymentMethods.rocket.number;
+        } else if (method === "Bank / Card" && paymentMethods.bank?.details) {
+          title = "Bank / Card Account";
+          text = paymentMethods.bank.details;
+        }
+        if (text) {
+          lbl.textContent = title;
+          val.textContent = text;
+          box.classList.remove("hidden");
+        } else {
+          box.classList.add("hidden");
+        }
+      }
+
+      document.getElementById("pr-method").onchange = updateSelectedPaymentDisplay;
+      document.getElementById("pr-copy-acc").onclick = () => {
+        navigator.clipboard?.writeText(document.getElementById("pr-account-val").textContent);
+        const b = document.getElementById("pr-copy-acc");
+        b.textContent = "✓ Copied";
+        setTimeout(() => { b.textContent = "📋 Copy"; }, 1400);
+      };
+
+      fetch("/api/plan-settings")
+        .then((r) => (r.ok ? r.json() : null))
+        .then((ps) => {
+          if (!ps) return;
+          if (ps.pro_price_label) document.getElementById("pr-monthly-label").textContent = ps.pro_price_label;
+          document.querySelectorAll(".js-pro-mb").forEach((el) => (el.textContent = ps.pro_max_mb || 150));
+          document.querySelectorAll(".js-free-mb").forEach((el) => (el.textContent = ps.free_max_mb || 25));
+          document.querySelectorAll(".js-free-limit").forEach((el) => (el.textContent = ps.free_daily_limit || 20));
+          document.getElementById("pr-instr").textContent =
+            ps.upgrade_instructions || "Send payment via bKash / Nagad and enter your Transaction ID below.";
+
+          paymentMethods = ps.payment_methods || {};
+          const sel = document.getElementById("pr-method");
+          const opts = [];
+          if (paymentMethods.bkash?.enabled !== false) opts.push("bKash");
+          if (paymentMethods.nagad?.enabled !== false) opts.push("Nagad");
+          if (paymentMethods.rocket?.enabled) opts.push("Rocket");
+          if (paymentMethods.bank?.enabled) opts.push("Bank / Card");
+          if (opts.length) {
+            sel.innerHTML = opts.map((m) => `<option value="${m}">${m}</option>`).join("");
+          }
+          const gwBtn = document.getElementById("pr-gateway-btn");
+          if (paymentMethods.gateway_url) {
+            gwBtn.href = paymentMethods.gateway_url;
+            gwBtn.classList.remove("hidden");
+          }
+          updateSelectedPaymentDisplay();
+        })
+        .catch(() => {});
+
+      const modal = document.getElementById("pr-modal");
+      const needLogin = document.getElementById("pr-need-login");
+      const payBox = document.getElementById("pr-pay-box");
+      const msgEl = document.getElementById("pr-msg");
+
+      let chosenAmount = "৳299";
+      let chosenDays = 30;
+      function openCheckout(plan, label, amount, days) {
+        chosenPlan = plan;
+        chosenLabel = label;
+        chosenAmount = amount || "৳299";
+        chosenDays = parseInt(days, 10) || 30;
+        document.getElementById("pr-modal-plan").textContent = `${label} — ${chosenAmount}`;
+        msgEl.classList.add("hidden");
+        const hasTok = !!(localStorage.getItem("rimx_user_token") || sessionStorage.getItem("rimx_user_token"));
+        needLogin.classList.toggle("hidden", hasTok);
+        payBox.classList.toggle("hidden", !hasTok);
+        modal.classList.remove("hidden");
+        modal.classList.add("flex");
+      }
+
+      let prRegMode = false;
+      const prName = document.getElementById("pr-name");
+      const prTabLogin = document.getElementById("pr-tab-login");
+      const prTabReg = document.getElementById("pr-tab-reg");
+      const prAuthSubmit = document.getElementById("pr-auth-submit");
+      prTabLogin.onclick = () => {
+        prRegMode = false;
+        prName.classList.add("hidden"); prName.required = false;
+        prAuthSubmit.textContent = "Sign In & Continue";
+        prTabLogin.className = "flex-1 py-1.5 rounded-lg bg-indigo-600 text-white";
+        prTabReg.className = "flex-1 py-1.5 rounded-lg bg-slate-100 text-slate-700";
+      };
+      prTabReg.onclick = () => {
+        prRegMode = true;
+        prName.classList.remove("hidden"); prName.required = true;
+        prAuthSubmit.textContent = "Create Account & Continue";
+        prTabReg.className = "flex-1 py-1.5 rounded-lg bg-indigo-600 text-white";
+        prTabLogin.className = "flex-1 py-1.5 rounded-lg bg-slate-100 text-slate-700";
+      };
+
+      // Load Google Sign-In button inside Pricing Checkout modal
+      fetch("/api/auth/providers").then((r) => r.json()).then((prov) => {
+        if (!prov.google_enabled || !prov.google_client_id) return;
+        const wrap = document.getElementById("pr-google-wrap");
+        const slot = document.getElementById("pr-google-slot");
+        wrap.classList.remove("hidden");
+        const renderBtn = () => {
+          if (!window.google?.accounts?.id) return;
+          window.google.accounts.id.initialize({
+            client_id: prov.google_client_id,
+            callback: async (resp) => {
+              try {
+                const res = await fetch("/api/auth/google", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ credential: resp.credential }),
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.detail || "Google sign-in failed");
+                localStorage.setItem("rimx_user_token", data.access_token);
+                needLogin.classList.add("hidden");
+                payBox.classList.remove("hidden");
+              } catch (err) { alert(err.message); }
+            },
+          });
+          slot.innerHTML = "";
+          window.google.accounts.id.renderButton(slot, { theme: "outline", size: "large", shape: "pill", text: "continue_with", width: 320 });
+        };
+        if (window.google?.accounts?.id) renderBtn();
+        else {
+          const sc = document.createElement("script");
+          sc.src = "https://accounts.google.com/gsi/client";
+          sc.async = true; sc.defer = true; sc.onload = renderBtn;
+          document.head.appendChild(sc);
+        }
+      }).catch(() => {});
+
+      document.querySelectorAll("[data-select-plan]").forEach((btn) => {
+        btn.onclick = () => openCheckout(btn.dataset.selectPlan, btn.dataset.planLabel, btn.dataset.planAmount, btn.dataset.planDays);
+      });
+      document.getElementById("pr-modal-close").onclick = () => {
+        modal.classList.add("hidden");
+        modal.classList.remove("flex");
+      };
+
+      document.getElementById("pr-login-form").onsubmit = async (e) => {
+        e.preventDefault();
+        try {
+          const ep = prRegMode ? "/api/auth/register" : "/api/auth/login";
+          const payload = prRegMode
+            ? { name: prName.value.trim(), email: document.getElementById("pr-email").value.trim(), password: document.getElementById("pr-pass").value }
+            : { email: document.getElementById("pr-email").value.trim(), password: document.getElementById("pr-pass").value };
+          const res = await fetch(ep, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.detail || "Authentication failed");
+          if (data.requires_verification) {
+            alert(data.message || "Verification OTP sent to your email! Please verify on the homepage Account modal.");
+            window.location.href = "/";
+            return;
+          }
+          localStorage.setItem("rimx_user_token", data.access_token);
+          needLogin.classList.add("hidden");
+          payBox.classList.remove("hidden");
+        } catch (err) {
+          alert(err.message);
+        }
+      };
+
+      document.getElementById("pr-pay-form").onsubmit = async (e) => {
+        e.preventDefault();
+        const tok = localStorage.getItem("rimx_user_token") || sessionStorage.getItem("rimx_user_token");
+        try {
+          const res = await fetch("/api/auth/upgrade-request", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Authorization: `Bearer ${tok}` },
+            body: JSON.stringify({
+              requested_plan: chosenPlan,
+              payment_method: document.getElementById("pr-method").value,
+              tx_id: document.getElementById("pr-tx").value.trim(),
+              sender_number: (document.getElementById("pr-sender")?.value || "").trim(),
+              amount: chosenAmount,
+              duration_days: chosenDays,
+              note: chosenLabel,
+            }),
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.detail || "Failed submitting request");
+          e.target.reset();
+          payBox.classList.add("hidden");
+          msgEl.textContent = "✅ " + (data.message || "Upgrade request submitted! Admin will approve shortly.");
+          msgEl.classList.remove("hidden");
+        } catch (err) {
+          alert(err.message);
+        }
+      };
+    })();
+  </script>
+</body>
+</html>
