@@ -1036,7 +1036,7 @@
       return sampleBoxColors(canvas, x, y, w, h).bgColor;
     }
 
-    function _avgEdgeRgb(canvas, x, y, w, h) {
+    function _dominantStripRgb(canvas, x, y, w, h) {
       try {
         const ctx = canvas.getContext("2d");
         const W = canvas.width, H = canvas.height;
@@ -1047,12 +1047,26 @@
         const sw = Math.max(1, Math.min(W - sx, Math.ceil(w * sc)));
         const sh = Math.max(1, Math.min(H - sy, Math.ceil(h * sc)));
         const d = ctx.getImageData(sx, sy, sw, sh).data;
-        let r = 0, g = 0, b = 0, n = 0;
-        for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; n++; }
-        if (!n) return [255, 255, 255];
-        return [Math.round(r / n), Math.round(g / n), Math.round(b / n)];
+        const buckets = new Map();
+        let total = 0;
+        for (let i = 0; i < d.length; i += 4) {
+          const r = d[i], g = d[i + 1], b = d[i + 2];
+          const key = `${r >> 3},${g >> 3},${b >> 3}`;
+          let e = buckets.get(key);
+          if (!e) { e = { count: 0, r: 0, g: 0, b: 0 }; buckets.set(key, e); }
+          e.count++; e.r += r; e.g += g; e.b += b; total++;
+        }
+        if (!total) return { rgb: [255, 255, 255], purity: 1 };
+        let best = null;
+        for (const e of buckets.values()) {
+          if (!best || e.count > best.count) best = e;
+        }
+        return {
+          rgb: [Math.round(best.r / best.count), Math.round(best.g / best.count), Math.round(best.b / best.count)],
+          purity: best.count / total,
+        };
       } catch {
-        return [255, 255, 255];
+        return { rgb: [255, 255, 255], purity: 1 };
       }
     }
 
@@ -1061,39 +1075,39 @@
     }
 
     /**
-     * Gradient-aware fill sampler: returns a seamless Fabric linear Gradient when erasing
-     * over a gradient banner, or an exact solid hex color when over uniform background.
+     * Gradient-aware fill sampler: ignores text ink via dominant-bucket mode sampling
+     * and only uses a linear gradient on genuinely smooth, uniform gradient fills.
      */
     function sampleBoxFill(canvas, left, top, width, height) {
       const solid = sampleBackgroundColor(canvas, left, top, width, height);
-      if (!canvas || width < 6 || height < 6) return solid;
+      if (!canvas || width < 8 || height < 8) return solid;
       try {
-        const topRgb = _avgEdgeRgb(canvas, left, Math.max(0, top - 3), width, 3);
-        const botRgb = _avgEdgeRgb(canvas, left, top + height + 1, width, 3);
-        const leftRgb = _avgEdgeRgb(canvas, Math.max(0, left - 3), top, 3, height);
-        const rightRgb = _avgEdgeRgb(canvas, left + width + 1, top, 3, height);
+        const topS = _dominantStripRgb(canvas, left, Math.max(0, top - 3), width, 3);
+        const botS = _dominantStripRgb(canvas, left, top + height + 1, width, 3);
+        const leftS = _dominantStripRgb(canvas, Math.max(0, left - 3), top, 3, height);
+        const rightS = _dominantStripRgb(canvas, left + width + 1, top, 3, height);
         const dist = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]);
-        const vDiff = dist(topRgb, botRgb);
-        const hDiff = dist(leftRgb, rightRgb);
-        if (vDiff > 16 && vDiff < 210 && vDiff >= hDiff) {
+        const vDiff = dist(topS.rgb, botS.rgb);
+        const hDiff = dist(leftS.rgb, rightS.rgb);
+        if (topS.purity >= 0.72 && botS.purity >= 0.72 && vDiff >= 14 && vDiff <= 110 && vDiff >= hDiff) {
           return new window.fabric.Gradient({
             type: "linear",
             gradientUnits: "percentage",
             coords: { x1: 0, y1: 0, x2: 0, y2: 1 },
             colorStops: [
-              { offset: 0, color: _rgbToHex(topRgb) },
-              { offset: 1, color: _rgbToHex(botRgb) },
+              { offset: 0, color: _rgbToHex(topS.rgb) },
+              { offset: 1, color: _rgbToHex(botS.rgb) },
             ],
           });
         }
-        if (hDiff > 16 && hDiff < 210 && hDiff > vDiff) {
+        if (leftS.purity >= 0.72 && rightS.purity >= 0.72 && hDiff >= 14 && hDiff <= 110 && hDiff > vDiff) {
           return new window.fabric.Gradient({
             type: "linear",
             gradientUnits: "percentage",
             coords: { x1: 0, y1: 0, x2: 1, y2: 0 },
             colorStops: [
-              { offset: 0, color: _rgbToHex(leftRgb) },
-              { offset: 1, color: _rgbToHex(rightRgb) },
+              { offset: 0, color: _rgbToHex(leftS.rgb) },
+              { offset: 1, color: _rgbToHex(rightS.rgb) },
             ],
           });
         }
@@ -1102,8 +1116,7 @@
     }
 
     function samplePixelHex(canvas, x, y) {
-      const rgb = _avgEdgeRgb(canvas, x, y, 2, 2);
-      return _rgbToHex(rgb);
+      return _rgbToHex(_dominantStripRgb(canvas, x, y, 2, 2).rgb);
     }
 
     function getSpanKey(sp) {
@@ -1609,10 +1622,8 @@
             width,
             height,
             fill: bg,
-            stroke: "#94a3b8",
-            strokeWidth: 1,
-            strokeDashArray: [4, 3],
-            strokeUniform: true,
+            stroke: null,
+            strokeWidth: 0,
             objectCaching: false,
             evented: activeTool !== "whiteout",
           });
@@ -2667,17 +2678,9 @@
             }
           }
 
-          // Restore editor guides & visibility
+          // Restore editor guides & visibility (keep whiteouts clean/borderless WYSIWYG)
           linkObjs.forEach((lo) => lo.set({ visible: true, dirty: true }));
           vectorPatchObjs.forEach((po) => po.set({ visible: true, dirty: true }));
-          whiteoutObjs.forEach((wo) => {
-            wo.set({
-              stroke: wo._savedStroke || "#94a3b8",
-              strokeWidth: wo._savedStrokeWidth ?? 1,
-              strokeDashArray: wo._savedDash || [4, 3],
-              dirty: true,
-            });
-          });
           if (fc) fc.renderAll();
         }
 
