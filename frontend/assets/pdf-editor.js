@@ -149,14 +149,21 @@
 
             <!-- Typography controls -->
             <div class="flex items-center gap-1 ml-1 pl-2 border-l border-slate-300">
-              <select id="ed-fontfamily" title="Font Family" class="px-1.5 py-1 rounded border border-slate-300 text-xs bg-white">
-                <option value="Helvetica, Arial, sans-serif" selected>Helvetica</option>
-                <option value="'Times New Roman', serif">Times</option>
+              <select id="ed-fontfamily" title="Font Family" class="px-1.5 py-1 rounded border border-slate-300 text-xs bg-white max-w-[125px]">
+                <option value="'Noto Sans Bengali', 'Hind Siliguri', sans-serif">Noto Bengali (বাংলা)</option>
+                <option value="'Hind Siliguri', 'Noto Sans Bengali', sans-serif">Hind Siliguri (বাংলা)</option>
+                <option value="'Tiro Bangla', Georgia, serif">Tiro Bangla (বাংলা)</option>
+                <option value="Inter, Helvetica, Arial, sans-serif" selected>Inter / Sans</option>
+                <option value="Poppins, sans-serif">Poppins</option>
+                <option value="Roboto, Arial, sans-serif">Roboto</option>
+                <option value="Helvetica, Arial, sans-serif">Helvetica</option>
+                <option value="'Times New Roman', serif">Times New Roman</option>
                 <option value="'Courier New', monospace">Courier</option>
                 <option value="Georgia, serif">Georgia</option>
               </select>
               <button id="ed-bold" type="button" title="Toggle Bold" class="px-2 py-1 rounded border border-slate-300 bg-white text-xs font-extrabold hover:bg-slate-100">B</button>
               <input id="ed-color" type="color" value="#111827" title="Text / Stroke Color" class="w-7 h-7 rounded border border-slate-300 cursor-pointer bg-white" />
+              <button data-act="eyedropper" type="button" title="Pick Exact Color from PDF (Eyedropper)" class="ed-tool-btn px-2 py-1 rounded border border-slate-300 bg-white hover:bg-amber-50 text-xs font-semibold text-amber-700">💉</button>
               <select id="ed-fontsize" title="Font Size" class="px-1.5 py-1 rounded border border-slate-300 text-xs bg-white">
                 <option value="9">9</option>
                 <option value="11">11</option>
@@ -171,7 +178,7 @@
 
           <!-- Helpful Hint Strip -->
           <div id="ed-hint-strip" class="bg-sky-50 border-b border-sky-200/80 px-4 py-1 text-center text-[11px] text-sky-800">
-            <strong>Tip:</strong> In <strong>Text</strong> mode, click any existing text to edit it, or click empty space to add text. Use <strong>✂️ Crop</strong> to visually trim margins • <strong>Del</strong> removes selected item • <strong>Ctrl+Z</strong> undoes.
+            <strong>Tip:</strong> In <strong>Text</strong> mode, click any text to edit (auto-matches Bangla/English font &amp; color) • Use <strong>🧹 Erase</strong> to drag-remove any dot/line/box • <strong>💉</strong> picks exact PDF color • <strong>Ctrl+D</strong> duplicates • <strong>Arrow keys</strong> nudge 1px.
           </div>
 
           <!-- Interactive Crop Action Bar (Visible while cropping) -->
@@ -439,7 +446,7 @@
       activeTool = tool;
       root.querySelectorAll(".ed-tool-btn").forEach((b) => {
         const isAct = b.dataset.act === tool;
-        if (isAct && (tool === "text" || tool === "select" || tool === "crop" || tool === "recolor" || tool === "whiteout")) {
+        if (isAct && (tool === "text" || tool === "select" || tool === "crop" || tool === "recolor" || tool === "whiteout" || tool === "eyedropper")) {
           const activeBg =
             tool === "crop"
               ? "bg-indigo-600 border-indigo-700"
@@ -447,6 +454,8 @@
               ? "bg-fuchsia-600 border-fuchsia-700"
               : tool === "whiteout"
               ? "bg-rose-600 border-rose-700"
+              : tool === "eyedropper"
+              ? "bg-amber-500 border-amber-600"
               : "bg-sky-600 border-sky-700";
           b.className = `ed-tool-btn px-2.5 py-1.5 rounded ${activeBg} text-white border text-xs font-semibold flex items-center gap-1`;
         } else if (b.dataset.act === "delete_obj") {
@@ -465,17 +474,17 @@
       root.querySelectorAll(".ed-text-hit-layer").forEach((layer) => {
         layer.style.pointerEvents = tool === "text" ? "auto" : "none";
       });
-      // Toggle Drag-to-Erase cursor & selection behavior on all Fabric canvases
+      // Toggle Drag-to-Erase / Eyedropper cursor & selection behavior on all Fabric canvases
       pages.forEach((p) => {
         if (!p.fabricCanvas) return;
-        const isErase = tool === "whiteout";
-        p.fabricCanvas.selection = !isErase;
-        p.fabricCanvas.defaultCursor = isErase ? "crosshair" : "default";
-        p.fabricCanvas.hoverCursor = isErase ? "crosshair" : "move";
+        const isPick = tool === "whiteout" || tool === "eyedropper";
+        p.fabricCanvas.selection = !isPick;
+        p.fabricCanvas.defaultCursor = isPick ? "crosshair" : "default";
+        p.fabricCanvas.hoverCursor = isPick ? "crosshair" : "move";
         p.fabricCanvas.forEachObject((o) => {
-          if (!o.isMask && !o.isCropBox) o.evented = !isErase;
+          if (!o.isMask && !o.isCropBox && !o.isSnapGuide) o.evented = !isPick;
         });
-        if (isErase) p.fabricCanvas.discardActiveObject();
+        if (isPick) p.fabricCanvas.discardActiveObject();
         p.fabricCanvas.renderAll();
       });
       // Toggle visibility & pointer-events on extracted image-hit layer only when Replace Image mode is active
@@ -1021,6 +1030,76 @@
       return sampleBoxColors(canvas, x, y, w, h).bgColor;
     }
 
+    function _avgEdgeRgb(canvas, x, y, w, h) {
+      try {
+        const ctx = canvas.getContext("2d");
+        const W = canvas.width, H = canvas.height;
+        const cssW = parseFloat(canvas.style.width) || W;
+        const sc = W / cssW;
+        const sx = Math.max(0, Math.min(W - 1, Math.floor(x * sc)));
+        const sy = Math.max(0, Math.min(H - 1, Math.floor(y * sc)));
+        const sw = Math.max(1, Math.min(W - sx, Math.ceil(w * sc)));
+        const sh = Math.max(1, Math.min(H - sy, Math.ceil(h * sc)));
+        const d = ctx.getImageData(sx, sy, sw, sh).data;
+        let r = 0, g = 0, b = 0, n = 0;
+        for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; n++; }
+        if (!n) return [255, 255, 255];
+        return [Math.round(r / n), Math.round(g / n), Math.round(b / n)];
+      } catch {
+        return [255, 255, 255];
+      }
+    }
+
+    function _rgbToHex(rgb) {
+      return "#" + rgb.map((v) => Math.max(0, Math.min(255, v)).toString(16).padStart(2, "0")).join("");
+    }
+
+    /**
+     * Gradient-aware fill sampler: returns a seamless Fabric linear Gradient when erasing
+     * over a gradient banner, or an exact solid hex color when over uniform background.
+     */
+    function sampleBoxFill(canvas, left, top, width, height) {
+      const solid = sampleBackgroundColor(canvas, left, top, width, height);
+      if (!canvas || width < 6 || height < 6) return solid;
+      try {
+        const topRgb = _avgEdgeRgb(canvas, left, Math.max(0, top - 3), width, 3);
+        const botRgb = _avgEdgeRgb(canvas, left, top + height + 1, width, 3);
+        const leftRgb = _avgEdgeRgb(canvas, Math.max(0, left - 3), top, 3, height);
+        const rightRgb = _avgEdgeRgb(canvas, left + width + 1, top, 3, height);
+        const dist = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]);
+        const vDiff = dist(topRgb, botRgb);
+        const hDiff = dist(leftRgb, rightRgb);
+        if (vDiff > 16 && vDiff < 210 && vDiff >= hDiff) {
+          return new window.fabric.Gradient({
+            type: "linear",
+            gradientUnits: "percentage",
+            coords: { x1: 0, y1: 0, x2: 0, y2: 1 },
+            colorStops: [
+              { offset: 0, color: _rgbToHex(topRgb) },
+              { offset: 1, color: _rgbToHex(botRgb) },
+            ],
+          });
+        }
+        if (hDiff > 16 && hDiff < 210 && hDiff > vDiff) {
+          return new window.fabric.Gradient({
+            type: "linear",
+            gradientUnits: "percentage",
+            coords: { x1: 0, y1: 0, x2: 1, y2: 0 },
+            colorStops: [
+              { offset: 0, color: _rgbToHex(leftRgb) },
+              { offset: 1, color: _rgbToHex(rightRgb) },
+            ],
+          });
+        }
+      } catch {}
+      return solid;
+    }
+
+    function samplePixelHex(canvas, x, y) {
+      const rgb = _avgEdgeRgb(canvas, x, y, 2, 2);
+      return _rgbToHex(rgb);
+    }
+
     function getSpanKey(sp) {
       return `${Math.round(sp.left / zoomScale)}_${Math.round(sp.top / zoomScale)}_${sp.str.slice(0, 14)}`;
     }
@@ -1152,25 +1231,33 @@
       // Sample true background & foreground text color around the span (works on dark banners too!)
       const { bgColor, textColor } = sampleBoxColors(pageObj.pdfCanvas, span.left, span.top, span.width, span.height);
 
-      // Add seamless background mask covering original PDF text (including Bangla matra/diacritics)
+      // Add seamless background mask covering original PDF text (supports gradients & Bangla diacritics)
+      const maskFill = sampleBoxFill(pageObj.pdfCanvas, span.left - 3, span.top - 2, span.width + 8, span.height + 5);
       const mask = new window.fabric.Rect({
         left: span.left - 3,
         top: span.top - 2,
         width: span.width + 8,
         height: span.height + 5,
-        fill: bgColor,
+        fill: maskFill,
         selectable: false,
         evented: false,
         hasControls: false,
+        objectCaching: false,
       });
       mask.set("isMask", true);
+
+      // Auto-select Bangla font when editing Bengali Unicode text
+      const isBangla = /[\u0980-\u09FF]/.test(span.str || "");
+      const autoFont = isBangla
+        ? "'Noto Sans Bengali', 'Hind Siliguri', sans-serif"
+        : fontFamilyInput.value;
 
       // Add editable Fabric IText right on top with matching typography & sampled ink color
       const itext = new window.fabric.IText(span.str.trim(), {
         left: span.left,
         top: span.top,
         fontSize: Math.max(9, Math.round(span.fontSize)),
-        fontFamily: fontFamilyInput.value,
+        fontFamily: autoFont,
         fontWeight: span.isBold ? "bold" : "normal",
         fill: textColor,
         backgroundColor: "transparent",
@@ -1410,10 +1497,44 @@
 
       let eraseStart = null;
       let erasePreview = null;
+      let snapLines = [];
+
+      const clearSnapGuides = () => {
+        if (!snapLines.length) return;
+        pageObj._restoring = true;
+        snapLines.forEach((ln) => fc.remove(ln));
+        snapLines = [];
+        pageObj._restoring = false;
+      };
+
+      const drawSnapGuide = (x1, y1, x2, y2) => {
+        const ln = new window.fabric.Line([x1, y1, x2, y2], {
+          stroke: "#e11d48",
+          strokeWidth: 1,
+          strokeDashArray: [3, 3],
+          selectable: false,
+          evented: false,
+          excludeFromExport: true,
+        });
+        ln.isSnapGuide = true;
+        pageObj._restoring = true;
+        fc.add(ln);
+        pageObj._restoring = false;
+        snapLines.push(ln);
+      };
 
       fc.on("mouse:down", (opt) => {
         activePageId = pageObj.id;
         updateStatusBar();
+        if (activeTool === "eyedropper" && pageObj.pdfCanvas) {
+          const ptr = fc.getPointer(opt.e);
+          const hex = samplePixelHex(pageObj.pdfCanvas, ptr.x, ptr.y);
+          colorInput.value = hex;
+          fc.freeDrawingBrush.color = hex;
+          highlightActiveToolbarBtn("select");
+          showToast(`🎨 Picked exact PDF color: ${hex}`, "success");
+          return;
+        }
         if (activeTool === "whiteout") {
           const ptr = fc.getPointer(opt.e);
           eraseStart = { x: ptr.x, y: ptr.y };
@@ -1461,7 +1582,7 @@
 
         if (width >= 4 && height >= 4) {
           const bg = pageObj.pdfCanvas
-            ? sampleBackgroundColor(pageObj.pdfCanvas, left, top, width, height)
+            ? sampleBoxFill(pageObj.pdfCanvas, left, top, width, height)
             : "#ffffff";
           const erased = new window.fabric.Rect({
             left,
@@ -1481,6 +1602,7 @@
           fc.requestRenderAll();
         }
       });
+      fc.on("mouse:up", () => clearSnapGuides());
       fc.on("selection:created", (e) => {
         const sel = e.selected?.[0] || fc.getActiveObject();
         syncTypographyFromObject(sel);
@@ -1502,8 +1624,9 @@
         if (!pageObj._restoring && !e.target?.isCropBox) pushUndo(pageObj);
       });
       fc.on("object:modified", (e) => {
+        clearSnapGuides();
         if (e.target && e.target.isWhiteout && pageObj.pdfCanvas) {
-          const bg = sampleBackgroundColor(
+          const bg = sampleBoxFill(
             pageObj.pdfCanvas,
             e.target.left || 0,
             e.target.top || 0,
@@ -1513,7 +1636,7 @@
           e.target.set({ fill: bg, dirty: true });
           fc.requestRenderAll();
         }
-        if (!pageObj._restoring && !e.target?.isCropBox) pushUndo(pageObj);
+        if (!pageObj._restoring && !e.target?.isCropBox && !e.target?.isSnapGuide) pushUndo(pageObj);
         if (e.target && (e.target.type === "i-text" || e.target.type === "text")) {
           positionFloatBarForObject(pageObj, e.target);
         }
@@ -1524,8 +1647,53 @@
           e.target.set({ left: rect.left, top: rect.top });
           renderCropShade(pageObj, rect);
           updateCropInfoBanner(pageObj, rect);
-        } else if (e.target && (e.target.type === "i-text" || e.target.type === "text")) {
-          positionFloatBarForObject(pageObj, e.target);
+          return;
+        }
+        if (e.target && !e.target.isMask && !e.target.isSnapGuide) {
+          clearSnapGuides();
+          const t = e.target;
+          const tw = t.getScaledWidth();
+          const th = t.getScaledHeight();
+          const SNAP = 5;
+          const vTargets = [pageObj.width / 2];
+          const hTargets = [pageObj.height / 2];
+          fc.getObjects().forEach((o) => {
+            if (o === t || o.isMask || o.isCropBox || o.isSnapGuide) return;
+            vTargets.push(o.left || 0);
+            hTargets.push(o.top || 0);
+          });
+          (pageObj.textSpans || []).slice(0, 60).forEach((sp) => {
+            vTargets.push(sp.left);
+            hTargets.push(sp.top);
+          });
+          const curL = t.left || 0;
+          const curT = t.top || 0;
+          const curCX = curL + tw / 2;
+          let snappedX = false;
+          for (const vx of vTargets) {
+            if (Math.abs(curL - vx) <= SNAP) {
+              t.set("left", vx);
+              drawSnapGuide(vx, 0, vx, pageObj.height);
+              snappedX = true;
+              break;
+            }
+            if (vx === pageObj.width / 2 && Math.abs(curCX - vx) <= SNAP) {
+              t.set("left", vx - tw / 2);
+              drawSnapGuide(vx, 0, vx, pageObj.height);
+              snappedX = true;
+              break;
+            }
+          }
+          for (const hy of hTargets) {
+            if (Math.abs(curT - hy) <= SNAP) {
+              t.set("top", hy);
+              drawSnapGuide(0, hy, pageObj.width, hy);
+              break;
+            }
+          }
+          if (t.type === "i-text" || t.type === "text") {
+            positionFloatBarForObject(pageObj, t);
+          }
         }
       });
       fc.on("object:scaling", (e) => {
@@ -1781,6 +1949,15 @@
         highlightActiveToolbarBtn("select");
         return;
       }
+      if (act === "eyedropper") {
+        if (activeTool === "eyedropper") {
+          highlightActiveToolbarBtn("select");
+        } else {
+          highlightActiveToolbarBtn("eyedropper");
+          showToast("💉 Click anywhere on the PDF to pick its exact color!", "info");
+        }
+        return;
+      }
       if (act === "find_replace") {
         runFindAndReplace();
         return;
@@ -1935,11 +2112,18 @@
       const tag = (document.activeElement?.tagName || "").toUpperCase();
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
 
-      if (e.key === "Escape" && croppingPageId) {
-        e.preventDefault();
-        e.stopPropagation();
-        cancelCropMode(true);
-        return;
+      if (e.key === "Escape") {
+        if (croppingPageId) {
+          e.preventDefault();
+          e.stopPropagation();
+          cancelCropMode(true);
+          return;
+        }
+        if (activeTool === "whiteout" || activeTool === "eyedropper") {
+          e.preventDefault();
+          highlightActiveToolbarBtn("select");
+          return;
+        }
       }
 
       const pageObj = getActivePage();
@@ -1954,6 +2138,31 @@
       } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
         e.preventDefault();
         handleAction("undo");
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "d" && activeObj && !activeObj.isCropBox) {
+        e.preventDefault();
+        activeObj.clone((cloned) => {
+          cloned.set({
+            left: (activeObj.left || 0) + 12,
+            top: (activeObj.top || 0) + 12,
+            evented: true,
+          });
+          fc.add(cloned).setActiveObject(cloned);
+          fc.requestRenderAll();
+          pushUndo(pageObj);
+          showToast("Duplicated element (Ctrl+D)", "info");
+        }, FABRIC_PROPS);
+      } else if (activeObj && !activeObj.isCropBox && ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key)) {
+        e.preventDefault();
+        const step = e.shiftKey ? 10 : 1;
+        if (e.key === "ArrowUp") activeObj.set("top", (activeObj.top || 0) - step);
+        if (e.key === "ArrowDown") activeObj.set("top", (activeObj.top || 0) + step);
+        if (e.key === "ArrowLeft") activeObj.set("left", (activeObj.left || 0) - step);
+        if (e.key === "ArrowRight") activeObj.set("left", (activeObj.left || 0) + step);
+        activeObj.setCoords();
+        fc.requestRenderAll();
+        if (activeObj.type === "i-text" || activeObj.type === "text") {
+          positionFloatBarForObject(pageObj, activeObj);
+        }
       }
     }
     document.addEventListener("keydown", onEditorKeyDown);
@@ -2257,7 +2466,7 @@
 
         for (const pObj of alive) {
           const fc = pObj.fabricCanvas;
-          const allObjs = fc ? fc.getObjects().filter((o) => !o.isCropBox) : [];
+          const allObjs = fc ? fc.getObjects().filter((o) => !o.isCropBox && !o.isSnapGuide) : [];
           const linkObjs = allObjs.filter((o) => o.linkUrl);
           const whiteoutObjs = allObjs.filter((o) => o.isWhiteout);
 
@@ -2268,7 +2477,7 @@
             wo._savedStrokeWidth = wo.strokeWidth;
             wo._savedDash = wo.strokeDashArray;
             const autoBg = pObj.pdfCanvas
-              ? sampleBackgroundColor(
+              ? sampleBoxFill(
                   pObj.pdfCanvas,
                   wo.left || 0,
                   wo.top || 0,
