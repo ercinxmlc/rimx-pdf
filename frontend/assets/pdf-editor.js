@@ -2483,14 +2483,46 @@
         const outDoc = await window.PDFLib.PDFDocument.create();
         const alive = pages.filter((p) => !p.deleted);
 
+        const hexToPdfRgb = (hexStr) => {
+          const clean = String(hexStr || "#ffffff").replace("#", "").trim();
+          const full = clean.length === 3 ? clean.split("").map((c) => c + c).join("") : clean.padEnd(6, "f");
+          const r = parseInt(full.slice(0, 2), 16) || 255;
+          const g = parseInt(full.slice(2, 4), 16) || 255;
+          const b = parseInt(full.slice(4, 6), 16) || 255;
+          return window.PDFLib.rgb(r / 255, g / 255, b / 255);
+        };
+
+        const parseHexBytes = (hexStr) => {
+          const clean = String(hexStr || "#ffffff").replace("#", "").trim();
+          const full = clean.length === 3 ? clean.split("").map((c) => c + c).join("") : clean.padEnd(6, "f");
+          return [
+            parseInt(full.slice(0, 2), 16) || 255,
+            parseInt(full.slice(2, 4), 16) || 255,
+            parseInt(full.slice(4, 6), 16) || 255,
+          ];
+        };
+
         for (const pObj of alive) {
           const fc = pObj.fabricCanvas;
           const allObjs = fc ? fc.getObjects().filter((o) => !o.isCropBox && !o.isSnapGuide) : [];
           const linkObjs = allObjs.filter((o) => o.linkUrl);
           const whiteoutObjs = allObjs.filter((o) => o.isWhiteout);
+          const maskObjs = allObjs.filter((o) => o.isMask);
+          const vectorPatchObjs = [...maskObjs, ...whiteoutObjs];
 
-          // Temporarily hide link guides & whiteout preview borders for 100% seamless export
-          linkObjs.forEach((lo) => lo.set({ visible: false, dirty: true }));
+          // Determine if page has rotation (user-applied or embedded in source PDF)
+          let sourceRot = 0;
+          let copiedPage = null;
+          if (pObj.sourcePageIndex !== null) {
+            const [copied] = await outDoc.copyPages(srcDoc, [pObj.sourcePageIndex]);
+            copiedPage = copied;
+            sourceRot = ((copied.getRotation().angle || 0) % 360 + 360) % 360;
+          }
+          const totalRot = (sourceRot + (pObj.rotation || 0)) % 360;
+          const hasAnyVisual = allObjs.filter((o) => !o.linkUrl).length > 0;
+          const needsComposite = Boolean(recolorConfig) || (totalRot !== 0 && (hasAnyVisual || Boolean(pObj.crop)));
+
+          // Re-sample exact background fills for all whiteout/erase patches
           whiteoutObjs.forEach((wo) => {
             wo._savedStroke = wo.stroke;
             wo._savedStrokeWidth = wo.strokeWidth;
@@ -2513,9 +2545,16 @@
               dirty: true,
             });
           });
-          allObjs.filter((o) => o.isMask).forEach((m) => {
+          maskObjs.forEach((m) => {
             m.set({ stroke: null, strokeWidth: 0, objectCaching: false, dirty: true });
           });
+
+          // Hide link guides always; on vector PDF pages ALSO hide whiteout/mask rects from the transparent PNG
+          // so PDFium/Acrobat NEVER produces a 1px dark alpha-fringe outline around erased areas!
+          linkObjs.forEach((lo) => lo.set({ visible: false, dirty: true }));
+          if (!needsComposite) {
+            vectorPatchObjs.forEach((po) => po.set({ visible: false, dirty: true }));
+          }
 
           const visualObjs = allObjs.filter((o) => o.visible !== false);
           let overlayPngUrl = null;
@@ -2525,17 +2564,6 @@
             const exportMult = Math.max(3, Math.ceil(4.2 / zoomScale));
             overlayPngUrl = fc.toDataURL({ format: "png", multiplier: exportMult });
           }
-
-          // Determine if page has rotation (user-applied or embedded in source PDF)
-          let sourceRot = 0;
-          let copiedPage = null;
-          if (pObj.sourcePageIndex !== null) {
-            const [copied] = await outDoc.copyPages(srcDoc, [pObj.sourcePageIndex]);
-            copiedPage = copied;
-            sourceRot = ((copied.getRotation().angle || 0) % 360 + 360) % 360;
-          }
-          const totalRot = (sourceRot + (pObj.rotation || 0)) % 360;
-          const needsComposite = Boolean(recolorConfig) || (totalRot !== 0 && (Boolean(overlayPngUrl) || Boolean(pObj.crop)));
 
           if (needsComposite) {
             // High-DPI composite guarantees 100% accurate alignment for rotated + annotated/cropped pages
@@ -2555,6 +2583,47 @@
             const { width: pdfW, height: pdfH } = pdfPage.getSize();
             const scaleX = pdfW / pObj.width;
             const scaleY = pdfH / pObj.height;
+
+            // Draw ALL whiteout/erase & text-mask patches as 100% NATIVE PDF vector rectangles (ZERO border, ZERO alpha halo!)
+            vectorPatchObjs.forEach((po) => {
+              const left = (po.left || 0) * scaleX;
+              const top = (po.top || 0) * scaleY;
+              const w = Math.max(1, po.getScaledWidth() * scaleX);
+              const h = Math.max(1, po.getScaledHeight() * scaleY);
+              const pdfY = pdfH - top - h;
+              const fill = po.fill;
+
+              if (fill && typeof fill === "object" && Array.isArray(fill.colorStops) && fill.colorStops.length >= 2) {
+                const c0 = parseHexBytes(fill.colorStops[0].color);
+                const c1 = parseHexBytes(fill.colorStops[fill.colorStops.length - 1].color);
+                const isHorizontal = fill.coords && Math.abs((fill.coords.x2 || 0) - (fill.coords.x1 || 0)) > Math.abs((fill.coords.y2 || 0) - (fill.coords.y1 || 0));
+                const steps = 28;
+                for (let s = 0; s < steps; s++) {
+                  const t = s / (steps - 1);
+                  const rr = (c0[0] + (c1[0] - c0[0]) * t) / 255;
+                  const gg = (c0[1] + (c1[1] - c0[1]) * t) / 255;
+                  const bb = (c0[2] + (c1[2] - c0[2]) * t) / 255;
+                  const col = window.PDFLib.rgb(rr, gg, bb);
+                  if (isHorizontal) {
+                    const sw = w / steps;
+                    pdfPage.drawRectangle({ x: left + s * sw, y: pdfY, width: sw + 0.4, height: h, color: col, borderWidth: 0 });
+                  } else {
+                    const sh = h / steps;
+                    // s=0 is top (pdfY + h - sh), s=steps-1 is bottom (pdfY)
+                    pdfPage.drawRectangle({ x: left, y: pdfY + h - (s + 1) * sh, width: w, height: sh + 0.4, color: col, borderWidth: 0 });
+                  }
+                }
+              } else {
+                pdfPage.drawRectangle({
+                  x: left,
+                  y: pdfY,
+                  width: w,
+                  height: h,
+                  color: hexToPdfRgb(typeof fill === "string" ? fill : "#ffffff"),
+                  borderWidth: 0,
+                });
+              }
+            });
 
             // Add real clickable PDF URI annotations
             linkObjs.forEach((lo) => {
@@ -2598,8 +2667,9 @@
             }
           }
 
-          // Restore editor guides
+          // Restore editor guides & visibility
           linkObjs.forEach((lo) => lo.set({ visible: true, dirty: true }));
+          vectorPatchObjs.forEach((po) => po.set({ visible: true, dirty: true }));
           whiteoutObjs.forEach((wo) => {
             wo.set({
               stroke: wo._savedStroke || "#94a3b8",
