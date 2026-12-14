@@ -1418,6 +1418,17 @@
         if (!pageObj._restoring && !e.target?.isCropBox) pushUndo(pageObj);
       });
       fc.on("object:modified", (e) => {
+        if (e.target && e.target.isWhiteout && pageObj.pdfCanvas) {
+          const bg = sampleBackgroundColor(
+            pageObj.pdfCanvas,
+            e.target.left || 0,
+            e.target.top || 0,
+            e.target.getScaledWidth(),
+            e.target.getScaledHeight()
+          );
+          e.target.set({ fill: bg, dirty: true });
+          fc.requestRenderAll();
+        }
         if (!pageObj._restoring && !e.target?.isCropBox) pushUndo(pageObj);
         if (e.target && (e.target.type === "i-text" || e.target.type === "text")) {
           positionFloatBarForObject(pageObj, e.target);
@@ -1762,8 +1773,17 @@
         });
         fc.add(sig).setActiveObject(sig);
       } else if (act === "whiteout") {
+        const initBg = pageObj.pdfCanvas
+          ? sampleBackgroundColor(pageObj.pdfCanvas, 80, 120, 200, 28)
+          : "#ffffff";
         const rect = new window.fabric.Rect({
-          left: 80, top: 120, width: 200, height: 28, fill: "#ffffff", stroke: "#cbd5e1", strokeWidth: 1,
+          left: 80, top: 120, width: 200, height: 28,
+          fill: initBg,
+          stroke: "#94a3b8",
+          strokeWidth: 1,
+          strokeDashArray: [4, 3],
+          strokeUniform: true,
+          objectCaching: false,
         });
         rect.set("isWhiteout", true);
         fc.add(rect).setActiveObject(rect);
@@ -2164,11 +2184,32 @@
           const linkObjs = allObjs.filter((o) => o.linkUrl);
           const whiteoutObjs = allObjs.filter((o) => o.isWhiteout);
 
-          // Temporarily hide link guides & whiteout preview borders for clean export
-          linkObjs.forEach((lo) => (lo.visible = false));
+          // Temporarily hide link guides & whiteout preview borders for 100% seamless export
+          linkObjs.forEach((lo) => lo.set({ visible: false, dirty: true }));
           whiteoutObjs.forEach((wo) => {
+            wo._savedStroke = wo.stroke;
             wo._savedStrokeWidth = wo.strokeWidth;
-            wo.strokeWidth = 0;
+            wo._savedDash = wo.strokeDashArray;
+            const autoBg = pObj.pdfCanvas
+              ? sampleBackgroundColor(
+                  pObj.pdfCanvas,
+                  wo.left || 0,
+                  wo.top || 0,
+                  wo.getScaledWidth(),
+                  wo.getScaledHeight()
+                )
+              : (wo.fill || "#ffffff");
+            wo.set({
+              fill: autoBg,
+              stroke: null,
+              strokeWidth: 0,
+              strokeDashArray: null,
+              objectCaching: false,
+              dirty: true,
+            });
+          });
+          allObjs.filter((o) => o.isMask).forEach((m) => {
+            m.set({ stroke: null, strokeWidth: 0, objectCaching: false, dirty: true });
           });
 
           const visualObjs = allObjs.filter((o) => o.visible !== false);
@@ -2253,9 +2294,14 @@
           }
 
           // Restore editor guides
-          linkObjs.forEach((lo) => (lo.visible = true));
+          linkObjs.forEach((lo) => lo.set({ visible: true, dirty: true }));
           whiteoutObjs.forEach((wo) => {
-            wo.strokeWidth = wo._savedStrokeWidth ?? 1;
+            wo.set({
+              stroke: wo._savedStroke || "#94a3b8",
+              strokeWidth: wo._savedStrokeWidth ?? 1,
+              strokeDashArray: wo._savedDash || [4, 3],
+              dirty: true,
+            });
           });
           if (fc) fc.renderAll();
         }
