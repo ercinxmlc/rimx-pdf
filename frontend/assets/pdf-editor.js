@@ -240,7 +240,13 @@
               <option value="26">26</option>
               <option value="34">34</option>
             </select>
-            <select id="ed-fl-font" title="Font Family" class="px-1 py-0.5 rounded bg-slate-800 border border-slate-600 text-white text-[11px]">
+            <select id="ed-fl-font" title="Font Family" class="px-1 py-0.5 rounded bg-slate-800 border border-slate-600 text-white text-[11px] max-w-[115px]">
+              <option value="'Noto Sans Bengali', 'Hind Siliguri', sans-serif">Noto Bengali</option>
+              <option value="'Hind Siliguri', 'Noto Sans Bengali', sans-serif">Hind Siliguri</option>
+              <option value="'Tiro Bangla', Georgia, serif">Tiro Bangla</option>
+              <option value="Inter, Helvetica, Arial, sans-serif">Inter / Sans</option>
+              <option value="Poppins, sans-serif">Poppins</option>
+              <option value="Roboto, Arial, sans-serif">Roboto</option>
               <option value="Helvetica, Arial, sans-serif">Helvetica</option>
               <option value="'Times New Roman', serif">Times</option>
               <option value="'Courier New', monospace">Courier</option>
@@ -1181,6 +1187,7 @@
      */
     async function extractEditableTextSpans(pdfPage, viewport) {
       const textContent = await pdfPage.getTextContent();
+      const styles = textContent.styles || {};
       const rawItems = [];
 
       for (const item of textContent.items) {
@@ -1192,8 +1199,14 @@
         const top = tx[5] - fontHeight * 0.88;
         const width = Math.max((item.width || 0) * viewport.scale, fontHeight * 0.6);
         const height = fontHeight * 1.18;
-        const isBold = /bold|black|heavy|demi/i.test(item.fontName || "");
-        rawItems.push({ str, left, top, width, height, fontSize: fontHeight, isBold });
+        const fName = String(item.fontName || "");
+        const fStyle = styles[fName] || {};
+        const fFam = String(fStyle.fontFamily || "");
+        const isBold = /bold|black|heavy|demi|semibold|600|700|800/i.test(fName + " " + fFam);
+        const isItalic = /italic|oblique/i.test(fName + " " + fFam);
+        const isMono = /mono|courier|consolas|code/i.test(fName + " " + fFam);
+        const isSerif = !isMono && /serif|times|georgia|garamond|cambria/i.test(fFam) && !/sans/i.test(fFam);
+        rawItems.push({ str, left, top, width, height, fontSize: fontHeight, isBold, isItalic, isMono, isSerif });
       }
 
       // Group adjacent spans on the same baseline into clean editable phrases
@@ -1246,19 +1259,25 @@
       });
       mask.set("isMask", true);
 
-      // Auto-select Bangla font when editing Bengali Unicode text
+      // Auto-select matching font family (Bangla / Serif / Monospace / Sans)
       const isBangla = /[\u0980-\u09FF]/.test(span.str || "");
       const autoFont = isBangla
-        ? "'Noto Sans Bengali', 'Hind Siliguri', sans-serif"
-        : fontFamilyInput.value;
+        ? (span.isSerif ? "'Tiro Bangla', Georgia, serif" : "'Noto Sans Bengali', 'Hind Siliguri', sans-serif")
+        : span.isMono
+        ? "'Courier New', monospace"
+        : span.isSerif
+        ? "'Times New Roman', serif"
+        : "Inter, Helvetica, Arial, sans-serif";
 
-      // Add editable Fabric IText right on top with matching typography & sampled ink color
+      // Add editable Fabric IText right on top with calibrated baseline, cap-height & sampled ink color
+      const calibratedSize = Math.max(8, Math.round(span.fontSize * 0.96));
       const itext = new window.fabric.IText(span.str.trim(), {
         left: span.left,
-        top: span.top,
-        fontSize: Math.max(9, Math.round(span.fontSize)),
+        top: Math.max(0, span.top - Math.round(span.fontSize * 0.05)),
+        fontSize: calibratedSize,
         fontFamily: autoFont,
         fontWeight: span.isBold ? "bold" : "normal",
+        fontStyle: span.isItalic ? "italic" : "normal",
         fill: textColor,
         backgroundColor: "transparent",
       });
