@@ -104,8 +104,8 @@
               </div>
             </div>
 
-            <button data-act="whiteout" class="ed-tool-btn px-2.5 py-1.5 rounded bg-white hover:bg-sky-50 border border-slate-300 text-xs font-semibold text-sky-700">
-              ⬜ Whiteout
+            <button data-act="whiteout" class="ed-tool-btn px-2.5 py-1.5 rounded bg-white hover:bg-rose-50 border border-slate-300 text-xs font-semibold text-rose-700">
+              🧹 Erase / Whiteout
             </button>
 
             <!-- Annotate Dropdown -->
@@ -439,12 +439,14 @@
       activeTool = tool;
       root.querySelectorAll(".ed-tool-btn").forEach((b) => {
         const isAct = b.dataset.act === tool;
-        if (isAct && (tool === "text" || tool === "select" || tool === "crop" || tool === "recolor")) {
+        if (isAct && (tool === "text" || tool === "select" || tool === "crop" || tool === "recolor" || tool === "whiteout")) {
           const activeBg =
             tool === "crop"
               ? "bg-indigo-600 border-indigo-700"
               : tool === "recolor"
               ? "bg-fuchsia-600 border-fuchsia-700"
+              : tool === "whiteout"
+              ? "bg-rose-600 border-rose-700"
               : "bg-sky-600 border-sky-700";
           b.className = `ed-tool-btn px-2.5 py-1.5 rounded ${activeBg} text-white border text-xs font-semibold flex items-center gap-1`;
         } else if (b.dataset.act === "delete_obj") {
@@ -462,6 +464,19 @@
       // Toggle pointer-events on extracted text-hit layer only when Text tool is active
       root.querySelectorAll(".ed-text-hit-layer").forEach((layer) => {
         layer.style.pointerEvents = tool === "text" ? "auto" : "none";
+      });
+      // Toggle Drag-to-Erase cursor & selection behavior on all Fabric canvases
+      pages.forEach((p) => {
+        if (!p.fabricCanvas) return;
+        const isErase = tool === "whiteout";
+        p.fabricCanvas.selection = !isErase;
+        p.fabricCanvas.defaultCursor = isErase ? "crosshair" : "default";
+        p.fabricCanvas.hoverCursor = isErase ? "crosshair" : "move";
+        p.fabricCanvas.forEachObject((o) => {
+          if (!o.isMask && !o.isCropBox) o.evented = !isErase;
+        });
+        if (isErase) p.fabricCanvas.discardActiveObject();
+        p.fabricCanvas.renderAll();
       });
       // Toggle visibility & pointer-events on extracted image-hit layer only when Replace Image mode is active
       root.querySelectorAll(".ed-img-hit-layer").forEach((layer) => {
@@ -1393,9 +1408,78 @@
         pageObj._restoring = false;
       }
 
-      fc.on("mouse:down", () => {
+      let eraseStart = null;
+      let erasePreview = null;
+
+      fc.on("mouse:down", (opt) => {
         activePageId = pageObj.id;
         updateStatusBar();
+        if (activeTool === "whiteout") {
+          const ptr = fc.getPointer(opt.e);
+          eraseStart = { x: ptr.x, y: ptr.y };
+          erasePreview = new window.fabric.Rect({
+            left: ptr.x,
+            top: ptr.y,
+            width: 1,
+            height: 1,
+            fill: "rgba(244, 63, 94, 0.14)",
+            stroke: "#e11d48",
+            strokeWidth: 1.5,
+            strokeDashArray: [4, 3],
+            selectable: false,
+            evented: false,
+            objectCaching: false,
+          });
+          pageObj._restoring = true;
+          fc.add(erasePreview);
+          pageObj._restoring = false;
+        }
+      });
+
+      fc.on("mouse:move", (opt) => {
+        if (!eraseStart || !erasePreview) return;
+        const ptr = fc.getPointer(opt.e);
+        const left = Math.min(eraseStart.x, ptr.x);
+        const top = Math.min(eraseStart.y, ptr.y);
+        const width = Math.abs(ptr.x - eraseStart.x);
+        const height = Math.abs(ptr.y - eraseStart.y);
+        erasePreview.set({ left, top, width, height, dirty: true });
+        fc.requestRenderAll();
+      });
+
+      fc.on("mouse:up", () => {
+        if (!eraseStart || !erasePreview) return;
+        const left = erasePreview.left || 0;
+        const top = erasePreview.top || 0;
+        const width = erasePreview.width || 0;
+        const height = erasePreview.height || 0;
+        pageObj._restoring = true;
+        fc.remove(erasePreview);
+        pageObj._restoring = false;
+        eraseStart = null;
+        erasePreview = null;
+
+        if (width >= 4 && height >= 4) {
+          const bg = pageObj.pdfCanvas
+            ? sampleBackgroundColor(pageObj.pdfCanvas, left, top, width, height)
+            : "#ffffff";
+          const erased = new window.fabric.Rect({
+            left,
+            top,
+            width,
+            height,
+            fill: bg,
+            stroke: "#94a3b8",
+            strokeWidth: 1,
+            strokeDashArray: [4, 3],
+            strokeUniform: true,
+            objectCaching: false,
+            evented: activeTool !== "whiteout",
+          });
+          erased.set("isWhiteout", true);
+          fc.add(erased);
+          fc.requestRenderAll();
+        }
       });
       fc.on("selection:created", (e) => {
         const sel = e.selected?.[0] || fc.getActiveObject();
@@ -1773,20 +1857,13 @@
         });
         fc.add(sig).setActiveObject(sig);
       } else if (act === "whiteout") {
-        const initBg = pageObj.pdfCanvas
-          ? sampleBackgroundColor(pageObj.pdfCanvas, 80, 120, 200, 28)
-          : "#ffffff";
-        const rect = new window.fabric.Rect({
-          left: 80, top: 120, width: 200, height: 28,
-          fill: initBg,
-          stroke: "#94a3b8",
-          strokeWidth: 1,
-          strokeDashArray: [4, 3],
-          strokeUniform: true,
-          objectCaching: false,
-        });
-        rect.set("isWhiteout", true);
-        fc.add(rect).setActiveObject(rect);
+        if (activeTool === "whiteout") {
+          highlightActiveToolbarBtn("select");
+          showToast("Erase mode exited.", "info");
+        } else {
+          highlightActiveToolbarBtn("whiteout");
+          showToast("Erase mode: Drag over ANY text, dot, line, or box to remove it seamlessly! (Click again or Select to exit)", "info");
+        }
       } else if (act === "highlight") {
         const rect = new window.fabric.Rect({
           left: 80, top: 120, width: 220, height: 22, fill: "rgba(250, 204, 21, 0.42)",
