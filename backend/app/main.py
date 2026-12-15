@@ -1862,9 +1862,15 @@ if frontend_dir.exists():
     if assets_dir.exists():
         app.mount("/assets", StaticFiles(directory=str(assets_dir)), name="assets")
 
+    _html_nocache = {
+        "Cache-Control": "no-cache, no-store, must-revalidate",
+        "Pragma": "no-cache",
+        "Expires": "0",
+    }
+
     @app.get("/", include_in_schema=False)
     async def serve_index():
-        return FileResponse(str(frontend_dir / "index.html"))
+        return FileResponse(str(frontend_dir / "index.html"), headers=_html_nocache)
 
     _admin_path = "/" + settings.ADMIN_PATH.strip("/")
     if _admin_path == "/":
@@ -1872,17 +1878,17 @@ if frontend_dir.exists():
 
     @app.get(_admin_path, include_in_schema=False)
     async def serve_admin():
-        return FileResponse(str(frontend_dir / "admin.html"))
+        return FileResponse(str(frontend_dir / "admin.html"), headers=_html_nocache)
 
     @app.get("/pricing", include_in_schema=False)
     @app.get("/pricing.html", include_in_schema=False)
     async def serve_pricing():
-        return FileResponse(str(frontend_dir / "pricing.html"))
+        return FileResponse(str(frontend_dir / "pricing.html"), headers=_html_nocache)
 
     @app.get("/desktop", include_in_schema=False)
     @app.get("/desktop.html", include_in_schema=False)
     async def serve_desktop():
-        return FileResponse(str(frontend_dir / "desktop.html"))
+        return FileResponse(str(frontend_dir / "desktop.html"), headers=_html_nocache)
 
     @app.get("/api/desktop/launcher", include_in_schema=False)
     async def download_desktop_launcher():

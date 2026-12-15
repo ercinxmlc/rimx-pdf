@@ -487,9 +487,13 @@
           b.className = "ed-tool-btn px-2.5 py-1.5 rounded bg-white hover:bg-sky-50 border border-slate-300 text-xs font-semibold text-sky-700 flex items-center gap-1";
         }
       });
-      // Toggle pointer-events on extracted text-hit layer only when Text tool is active
+      // Toggle pointer-events ONLY on individual un-edited PDF span hitboxes (container stays pointer-events:none
+      // so users can freely drag, move, resize & edit Fabric text boxes even while in Text mode!)
       root.querySelectorAll(".ed-text-hit-layer").forEach((layer) => {
-        layer.style.pointerEvents = tool === "text" ? "auto" : "none";
+        layer.style.pointerEvents = "none";
+      });
+      root.querySelectorAll(".ed-span-hit").forEach((spEl) => {
+        spEl.style.pointerEvents = tool === "text" ? "auto" : "none";
       });
       // Toggle Drag-to-Erase / Eyedropper / Text mode evented behavior cleanly
       pages.forEach((p) => {
@@ -1345,10 +1349,6 @@
 
       // Hide the hover hit-box so it doesn't intercept clicks on the newly edited text
       if (hitDiv) hitDiv.style.display = "none";
-
-      // Pause hitLayer only while this text box is active/editing; stay in Text mode
-      // so clicking outside immediately lets you click & edit any other text!
-      if (pageObj.hitLayerEl) pageObj.hitLayerEl.style.pointerEvents = "none";
       positionFloatBarForObject(pageObj, itext);
       updateStatusBar();
     }
@@ -1390,10 +1390,10 @@
       const shadeLayer = document.createElement("div");
       shadeLayer.className = "ed-crop-shade-layer hidden absolute inset-0 pointer-events-none z-[15]";
 
-      // Interactive Existing-Text Hit Layer (active in Text mode)
+      // Interactive Existing-Text Hit Layer (container stays pointer-events:none; only .ed-span-hit boxes capture clicks)
       const hitLayer = document.createElement("div");
-      hitLayer.className = "ed-text-hit-layer absolute inset-0 z-10";
-      hitLayer.style.pointerEvents = activeTool === "text" ? "auto" : "none";
+      hitLayer.className = "ed-text-hit-layer absolute inset-0 z-10 pointer-events-none";
+      hitLayer.style.pointerEvents = "none";
 
       // Interactive Existing-Image Hit Layer (active in Replace Image mode)
       const imgHitLayer = document.createElement("div");
@@ -1435,7 +1435,8 @@
           if (pageObj.editedSpanKeys.has(key)) continue;
           const hit = document.createElement("div");
           hit.title = `Click to edit: "${sp.str}"`;
-          hit.className = "absolute cursor-text rounded-[2px] border border-transparent hover:border-sky-400 hover:bg-sky-200/25 transition-colors";
+          hit.className = "ed-span-hit absolute cursor-text rounded-[2px] border border-transparent hover:border-sky-400 hover:bg-sky-200/25 transition-colors";
+          hit.style.pointerEvents = activeTool === "text" ? "auto" : "none";
           hit.style.left = `${sp.left - 2}px`;
           hit.style.top = `${sp.top - 1}px`;
           hit.style.width = `${sp.width + 4}px`;
@@ -1480,55 +1481,6 @@
         ctx.fillStyle = "#ffffff";
         ctx.fillRect(0, 0, pdfCanvas.width, pdfCanvas.height);
       }
-
-      // Clicking in Text mode: re-edit an already-edited text box if clicked, or insert new text on empty space
-      hitLayer.onclick = (e) => {
-        if (e.target !== hitLayer) return;
-        const rect = hitLayer.getBoundingClientRect();
-        const x = e.clientX - rect.left;
-        const y = e.clientY - rect.top;
-        activePageId = pageObj.id;
-
-        const fc = pageObj.fabricCanvas;
-        if (fc) {
-          // Only re-edit existing Fabric TEXT objects when clicking in Text mode;
-          // ignore whiteout/erase rects & shapes so new text can be typed freely right on top!
-          const objs = fc.getObjects();
-          for (let i = objs.length - 1; i >= 0; i--) {
-            const o = objs[i];
-            if (!o.selectable || o.isMask || o.isWhiteout || o.isCropBox) continue;
-            if (o.type !== "i-text" && o.type !== "text") continue;
-            const b = o.getBoundingRect(true);
-            if (x >= b.left - 4 && x <= b.left + b.width + 4 && y >= b.top - 4 && y <= b.top + b.height + 4) {
-              hitLayer.style.pointerEvents = "none";
-              fc.setActiveObject(o);
-              if (o.type === "i-text") {
-                o.enterEditing();
-                o.selectAll();
-              }
-              fc.renderAll();
-              syncTypographyFromObject(o);
-              positionFloatBarForObject(pageObj, o);
-              return;
-            }
-          }
-        }
-
-        const fsize = parseInt(fontSizeInput.value, 10) || 13;
-        const t = new window.fabric.IText("Type text here", {
-          left: x,
-          top: Math.max(0, y - fsize / 2),
-          fontSize: fsize,
-          fontFamily: fontFamilyInput.value,
-          fill: colorInput.value,
-        });
-        hitLayer.style.pointerEvents = "none";
-        pageObj.fabricCanvas.add(t).setActiveObject(t);
-        syncTypographyFromObject(t);
-        t.enterEditing();
-        t.selectAll();
-        positionFloatBarForObject(pageObj, t);
-      };
 
       pageObj.pdfCanvas = pdfCanvas;
       pageObj.origPdfImageData = pdfCanvas.getContext("2d").getImageData(0, 0, pdfCanvas.width, pdfCanvas.height);
@@ -1637,6 +1589,12 @@
         ctx.restore();
       });
 
+      let hadActiveBeforeDown = false;
+
+      fc.on("mouse:down:before", () => {
+        hadActiveBeforeDown = Boolean(fc.getActiveObject());
+      });
+
       fc.on("mouse:down", (opt) => {
         activePageId = pageObj.id;
         updateStatusBar();
@@ -1670,21 +1628,23 @@
           pageObj._restoring = false;
           return;
         }
-        // In Text mode, if hitLayer was temporarily disabled while editing one text box and the user
-        // directly clicks another existing PDF text span, jump right into editing that span in 1 click!
-        if (activeTool === "text" && !opt.target && pageObj.textSpans?.length) {
+        // In Text mode, clicking on blank space (or over an erased whiteout box!) inserts crisp new text
+        if (activeTool === "text" && !opt.target && !hadActiveBeforeDown) {
           const ptr = fc.getPointer(opt.e);
-          const hitSpan = pageObj.textSpans.find(
-            (sp) =>
-              !pageObj.editedSpanKeys.has(getSpanKey(sp)) &&
-              ptr.x >= sp.left - 3 &&
-              ptr.x <= sp.left + sp.width + 3 &&
-              ptr.y >= sp.top - 2 &&
-              ptr.y <= sp.top + sp.height + 2
-          );
-          if (hitSpan) {
-            setTimeout(() => openInlineEditForSpan(pageObj, hitSpan, hitSpan._hitDiv), 0);
-          }
+          const fsize = parseInt(fontSizeInput.value, 10) || 13;
+          const t = new window.fabric.IText("Type text here", {
+            left: ptr.x,
+            top: Math.max(0, ptr.y - fsize / 2),
+            fontSize: fsize,
+            fontFamily: fontFamilyInput.value,
+            fill: colorInput.value,
+          });
+          fc.add(t).setActiveObject(t);
+          syncTypographyFromObject(t);
+          t.enterEditing();
+          t.selectAll();
+          fc.requestRenderAll();
+          positionFloatBarForObject(pageObj, t);
         }
       });
 
@@ -1719,9 +1679,6 @@
         clearSnapGuides();
         syncTypographyFromObject(null);
         hideFloatBar();
-        if (activeTool === "text" && pageObj.hitLayerEl) {
-          pageObj.hitLayerEl.style.pointerEvents = "auto";
-        }
       });
       fc.on("object:added", (e) => {
         if (!pageObj._restoring && !e.target?.isCropBox) pushUndo(pageObj);
