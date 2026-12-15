@@ -16,7 +16,7 @@
 (function () {
   const { downloadBlob, showToast, logClientEvent } = window.PDFSuiteUtils;
 
-  const FABRIC_PROPS = ["linkUrl", "isMask", "isWhiteout"];
+  const FABRIC_PROPS = ["linkUrl", "isMask", "isWhiteout", "maskSpanKey"];
 
   function mountEditorTool(root) {
     let pdfFile = null;
@@ -370,13 +370,17 @@
       }
     }
 
-    if (floatBar) {
+      if (floatBar) {
       floatBar.addEventListener("mousedown", (e) => e.stopPropagation());
+      flBold.addEventListener("mousedown", (e) => e.preventDefault());
+      flItalic.addEventListener("mousedown", (e) => e.preventDefault());
       flBold.onclick = () => {
         const p = getActivePage();
         const a = p?.fabricCanvas?.getActiveObject();
         if (a && (a.type === "i-text" || a.type === "text")) {
           a.set("fontWeight", a.fontWeight === "bold" ? "normal" : "bold");
+          if (a.initDimensions) a.initDimensions();
+          a.setCoords();
           p.fabricCanvas.renderAll();
           syncTypographyFromObject(a);
           positionFloatBarForObject(p, a);
@@ -388,6 +392,8 @@
         const a = p?.fabricCanvas?.getActiveObject();
         if (a && (a.type === "i-text" || a.type === "text")) {
           a.set("fontStyle", a.fontStyle === "italic" ? "normal" : "italic");
+          if (a.initDimensions) a.initDimensions();
+          a.setCoords();
           p.fabricCanvas.renderAll();
           positionFloatBarForObject(p, a);
           pushUndo(p);
@@ -398,6 +404,8 @@
         const a = p?.fabricCanvas?.getActiveObject();
         if (a && (a.type === "i-text" || a.type === "text")) {
           a.set("fontSize", parseInt(flSize.value, 10) || 13);
+          if (a.initDimensions) a.initDimensions();
+          a.setCoords();
           p.fabricCanvas.renderAll();
           syncTypographyFromObject(a);
           positionFloatBarForObject(p, a);
@@ -409,8 +417,11 @@
         const a = p?.fabricCanvas?.getActiveObject();
         if (a && (a.type === "i-text" || a.type === "text")) {
           a.set("fontFamily", flFont.value);
+          if (a.initDimensions) a.initDimensions();
+          a.setCoords();
           p.fabricCanvas.renderAll();
           syncTypographyFromObject(a);
+          positionFloatBarForObject(p, a);
           pushUndo(p);
         }
       };
@@ -480,15 +491,24 @@
       root.querySelectorAll(".ed-text-hit-layer").forEach((layer) => {
         layer.style.pointerEvents = tool === "text" ? "auto" : "none";
       });
-      // Toggle Drag-to-Erase / Eyedropper cursor & selection behavior on all Fabric canvases
+      // Toggle Drag-to-Erase / Eyedropper / Text mode evented behavior cleanly
       pages.forEach((p) => {
         if (!p.fabricCanvas) return;
         const isPick = tool === "whiteout" || tool === "eyedropper";
+        if (p.clearSnapGuides) p.clearSnapGuides();
         p.fabricCanvas.selection = !isPick;
-        p.fabricCanvas.defaultCursor = isPick ? "crosshair" : "default";
+        p.fabricCanvas.defaultCursor = isPick ? "crosshair" : tool === "text" ? "text" : "default";
         p.fabricCanvas.hoverCursor = isPick ? "crosshair" : "move";
         p.fabricCanvas.forEachObject((o) => {
-          if (!o.isMask && !o.isCropBox && !o.isSnapGuide) o.evented = !isPick;
+          if (o.isMask) {
+            o.selectable = false;
+            o.evented = false;
+          } else if (o.isWhiteout) {
+            // In Text mode, ignore whiteouts so clicking over erased areas adds new text directly!
+            o.evented = tool === "select";
+          } else if (!o.isCropBox) {
+            o.evented = !isPick;
+          }
         });
         if (isPick) p.fabricCanvas.discardActiveObject();
         p.fabricCanvas.renderAll();
@@ -1080,8 +1100,13 @@
      */
     function sampleBoxFill(canvas, left, top, width, height) {
       const solid = sampleBackgroundColor(canvas, left, top, width, height);
-      if (!canvas || width < 8 || height < 8) return solid;
+      if (!canvas || width < 16 || height < 16) return solid;
       try {
+        const cleanHex = solid.replace("#", "");
+        const sr = parseInt(cleanHex.slice(0, 2), 16) || 255;
+        const sg = parseInt(cleanHex.slice(2, 4), 16) || 255;
+        const sb = parseInt(cleanHex.slice(4, 6), 16) || 255;
+        const solidRgb = [sr, sg, sb];
         const topS = _dominantStripRgb(canvas, left, Math.max(0, top - 3), width, 3);
         const botS = _dominantStripRgb(canvas, left, top + height + 1, width, 3);
         const leftS = _dominantStripRgb(canvas, Math.max(0, left - 3), top, 3, height);
@@ -1089,7 +1114,11 @@
         const dist = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]);
         const vDiff = dist(topS.rgb, botS.rgb);
         const hDiff = dist(leftS.rgb, rightS.rgb);
-        if (topS.purity >= 0.72 && botS.purity >= 0.72 && vDiff >= 14 && vDiff <= 110 && vDiff >= hDiff) {
+        if (
+          topS.purity >= 0.85 && botS.purity >= 0.85 &&
+          vDiff >= 14 && vDiff <= 90 && vDiff >= hDiff &&
+          dist(topS.rgb, solidRgb) <= 50 && dist(botS.rgb, solidRgb) <= 50
+        ) {
           return new window.fabric.Gradient({
             type: "linear",
             gradientUnits: "percentage",
@@ -1100,7 +1129,11 @@
             ],
           });
         }
-        if (leftS.purity >= 0.72 && rightS.purity >= 0.72 && hDiff >= 14 && hDiff <= 110 && hDiff > vDiff) {
+        if (
+          leftS.purity >= 0.85 && rightS.purity >= 0.85 &&
+          hDiff >= 14 && hDiff <= 90 && hDiff > vDiff &&
+          dist(leftS.rgb, solidRgb) <= 50 && dist(rightS.rgb, solidRgb) <= 50
+        ) {
           return new window.fabric.Gradient({
             type: "linear",
             gradientUnits: "percentage",
@@ -1252,25 +1285,28 @@
       activePageId = pageObj.id;
 
       // Remember this span was edited so zoom/rotate won't re-expose its hit-box
-      pageObj.editedSpanKeys.add(getSpanKey(span));
+      const spanKey = getSpanKey(span);
+      pageObj.editedSpanKeys.add(spanKey);
 
       // Sample true background & foreground text color around the span (works on dark banners too!)
       const { bgColor, textColor } = sampleBoxColors(pageObj.pdfCanvas, span.left, span.top, span.width, span.height);
 
-      // Add seamless background mask covering original PDF text (supports gradients & Bangla diacritics)
-      const maskFill = sampleBoxFill(pageObj.pdfCanvas, span.left - 3, span.top - 2, span.width + 8, span.height + 5);
+      // Add seamless background mask covering original PDF text (including Bangla matra/descenders)
       const mask = new window.fabric.Rect({
-        left: span.left - 3,
-        top: span.top - 2,
-        width: span.width + 8,
-        height: span.height + 5,
-        fill: maskFill,
+        left: span.left - 4,
+        top: span.top - 3,
+        width: span.width + 10,
+        height: span.height + 7,
+        fill: bgColor,
+        stroke: null,
+        strokeWidth: 0,
         selectable: false,
         evented: false,
         hasControls: false,
         objectCaching: false,
       });
       mask.set("isMask", true);
+      mask.set("maskSpanKey", spanKey);
 
       // Auto-select matching font family (Bangla / Serif / Monospace / Sans)
       const isBangla = /[\u0980-\u09FF]/.test(span.str || "");
@@ -1294,8 +1330,13 @@
         fill: textColor,
         backgroundColor: "transparent",
       });
+      itext.set("maskSpanKey", spanKey);
 
-      fc.add(mask, itext);
+      // Add mask + text together as ONE undoable step
+      pageObj._restoring = true;
+      fc.add(mask);
+      pageObj._restoring = false;
+      fc.add(itext);
       fc.setActiveObject(itext);
       syncTypographyFromObject(itext);
       itext.enterEditing();
@@ -1390,6 +1431,7 @@
         pageObj.textSpans = await extractEditableTextSpans(pdfPage, vp);
         for (const sp of pageObj.textSpans) {
           const key = getSpanKey(sp);
+          sp._hitDiv = null;
           if (pageObj.editedSpanKeys.has(key)) continue;
           const hit = document.createElement("div");
           hit.title = `Click to edit: "${sp.str}"`;
@@ -1402,6 +1444,7 @@
             e.stopPropagation();
             openInlineEditForSpan(pageObj, sp, hit);
           };
+          sp._hitDiv = hit;
           hitLayer.appendChild(hit);
         }
 
@@ -1448,11 +1491,13 @@
 
         const fc = pageObj.fabricCanvas;
         if (fc) {
-          // Check if user clicked on an already-placed Fabric object (e.g. previously edited text)
+          // Only re-edit existing Fabric TEXT objects when clicking in Text mode;
+          // ignore whiteout/erase rects & shapes so new text can be typed freely right on top!
           const objs = fc.getObjects();
           for (let i = objs.length - 1; i >= 0; i--) {
             const o = objs[i];
-            if (!o.selectable || o.isMask || o.isCropBox) continue;
+            if (!o.selectable || o.isMask || o.isWhiteout || o.isCropBox) continue;
+            if (o.type !== "i-text" && o.type !== "text") continue;
             const b = o.getBoundingRect(true);
             if (x >= b.left - 4 && x <= b.left + b.width + 4 && y >= b.top - 4 && y <= b.top + b.height + 4) {
               hitLayer.style.pointerEvents = "none";
@@ -1529,31 +1574,68 @@
 
       let eraseStart = null;
       let erasePreview = null;
-      let snapLines = [];
+      let activeSnapGuides = [];
 
       const clearSnapGuides = () => {
-        if (!snapLines.length) return;
-        pageObj._restoring = true;
-        snapLines.forEach((ln) => fc.remove(ln));
-        snapLines = [];
-        pageObj._restoring = false;
+        if (!activeSnapGuides.length) return;
+        activeSnapGuides = [];
+        fc.requestRenderAll();
       };
+      pageObj.clearSnapGuides = clearSnapGuides;
 
-      const drawSnapGuide = (x1, y1, x2, y2) => {
-        const ln = new window.fabric.Line([x1, y1, x2, y2], {
-          stroke: "#e11d48",
-          strokeWidth: 1,
-          strokeDashArray: [3, 3],
-          selectable: false,
-          evented: false,
-          excludeFromExport: true,
-        });
-        ln.isSnapGuide = true;
+      const finishEraseDrag = () => {
+        if (!eraseStart || !erasePreview) return;
+        const left = erasePreview.left || 0;
+        const top = erasePreview.top || 0;
+        const width = erasePreview.width || 0;
+        const height = erasePreview.height || 0;
         pageObj._restoring = true;
-        fc.add(ln);
+        fc.remove(erasePreview);
         pageObj._restoring = false;
-        snapLines.push(ln);
+        eraseStart = null;
+        erasePreview = null;
+
+        if (width >= 4 && height >= 4) {
+          const bg = pageObj.pdfCanvas
+            ? sampleBoxFill(pageObj.pdfCanvas, left, top, width, height)
+            : "#ffffff";
+          const erased = new window.fabric.Rect({
+            left,
+            top,
+            width,
+            height,
+            fill: bg,
+            stroke: null,
+            strokeWidth: 0,
+            objectCaching: false,
+            evented: activeTool === "select",
+          });
+          erased.set("isWhiteout", true);
+          fc.add(erased);
+          fc.requestRenderAll();
+        }
       };
+      pageObj._finishEraseDrag = finishEraseDrag;
+
+      // Draw magnetic snap guides strictly as transient 2D canvas overlays (never Fabric objects!)
+      fc.on("after:render", () => {
+        if (!activeSnapGuides.length) return;
+        const ctx = fc.getContext();
+        const zoom = fc.getZoom() || 1;
+        const ret = fc.getRetinaScaling ? fc.getRetinaScaling() : 1;
+        ctx.save();
+        ctx.scale(ret * zoom, ret * zoom);
+        ctx.strokeStyle = "#e11d48";
+        ctx.lineWidth = 1;
+        ctx.setLineDash([4, 3]);
+        activeSnapGuides.forEach((g) => {
+          ctx.beginPath();
+          ctx.moveTo(g.x1, g.y1);
+          ctx.lineTo(g.x2, g.y2);
+          ctx.stroke();
+        });
+        ctx.restore();
+      });
 
       fc.on("mouse:down", (opt) => {
         activePageId = pageObj.id;
@@ -1586,6 +1668,23 @@
           pageObj._restoring = true;
           fc.add(erasePreview);
           pageObj._restoring = false;
+          return;
+        }
+        // In Text mode, if hitLayer was temporarily disabled while editing one text box and the user
+        // directly clicks another existing PDF text span, jump right into editing that span in 1 click!
+        if (activeTool === "text" && !opt.target && pageObj.textSpans?.length) {
+          const ptr = fc.getPointer(opt.e);
+          const hitSpan = pageObj.textSpans.find(
+            (sp) =>
+              !pageObj.editedSpanKeys.has(getSpanKey(sp)) &&
+              ptr.x >= sp.left - 3 &&
+              ptr.x <= sp.left + sp.width + 3 &&
+              ptr.y >= sp.top - 2 &&
+              ptr.y <= sp.top + sp.height + 2
+          );
+          if (hitSpan) {
+            setTimeout(() => openInlineEditForSpan(pageObj, hitSpan, hitSpan._hitDiv), 0);
+          }
         }
       });
 
@@ -1601,49 +1700,23 @@
       });
 
       fc.on("mouse:up", () => {
-        if (!eraseStart || !erasePreview) return;
-        const left = erasePreview.left || 0;
-        const top = erasePreview.top || 0;
-        const width = erasePreview.width || 0;
-        const height = erasePreview.height || 0;
-        pageObj._restoring = true;
-        fc.remove(erasePreview);
-        pageObj._restoring = false;
-        eraseStart = null;
-        erasePreview = null;
-
-        if (width >= 4 && height >= 4) {
-          const bg = pageObj.pdfCanvas
-            ? sampleBoxFill(pageObj.pdfCanvas, left, top, width, height)
-            : "#ffffff";
-          const erased = new window.fabric.Rect({
-            left,
-            top,
-            width,
-            height,
-            fill: bg,
-            stroke: null,
-            strokeWidth: 0,
-            objectCaching: false,
-            evented: activeTool !== "whiteout",
-          });
-          erased.set("isWhiteout", true);
-          fc.add(erased);
-          fc.requestRenderAll();
-        }
+        finishEraseDrag();
+        clearSnapGuides();
       });
-      fc.on("mouse:up", () => clearSnapGuides());
       fc.on("selection:created", (e) => {
+        clearSnapGuides();
         const sel = e.selected?.[0] || fc.getActiveObject();
         syncTypographyFromObject(sel);
         positionFloatBarForObject(pageObj, sel);
       });
       fc.on("selection:updated", (e) => {
+        clearSnapGuides();
         const sel = e.selected?.[0] || fc.getActiveObject();
         syncTypographyFromObject(sel);
         positionFloatBarForObject(pageObj, sel);
       });
       fc.on("selection:cleared", () => {
+        clearSnapGuides();
         syncTypographyFromObject(null);
         hideFloatBar();
         if (activeTool === "text" && pageObj.hitLayerEl) {
@@ -1663,10 +1736,10 @@
             e.target.getScaledWidth(),
             e.target.getScaledHeight()
           );
-          e.target.set({ fill: bg, dirty: true });
+          e.target.set({ fill: bg, stroke: null, strokeWidth: 0, dirty: true });
           fc.requestRenderAll();
         }
-        if (!pageObj._restoring && !e.target?.isCropBox && !e.target?.isSnapGuide) pushUndo(pageObj);
+        if (!pageObj._restoring && !e.target?.isCropBox) pushUndo(pageObj);
         if (e.target && (e.target.type === "i-text" || e.target.type === "text")) {
           positionFloatBarForObject(pageObj, e.target);
         }
@@ -1679,16 +1752,15 @@
           updateCropInfoBanner(pageObj, rect);
           return;
         }
-        if (e.target && !e.target.isMask && !e.target.isSnapGuide) {
-          clearSnapGuides();
+        if (e.target && !e.target.isMask) {
+          activeSnapGuides = [];
           const t = e.target;
           const tw = t.getScaledWidth();
-          const th = t.getScaledHeight();
           const SNAP = 5;
           const vTargets = [pageObj.width / 2];
           const hTargets = [pageObj.height / 2];
           fc.getObjects().forEach((o) => {
-            if (o === t || o.isMask || o.isCropBox || o.isSnapGuide) return;
+            if (o === t || o.isMask || o.isWhiteout || o.isCropBox) return;
             vTargets.push(o.left || 0);
             hTargets.push(o.top || 0);
           });
@@ -1699,25 +1771,22 @@
           const curL = t.left || 0;
           const curT = t.top || 0;
           const curCX = curL + tw / 2;
-          let snappedX = false;
           for (const vx of vTargets) {
             if (Math.abs(curL - vx) <= SNAP) {
               t.set("left", vx);
-              drawSnapGuide(vx, 0, vx, pageObj.height);
-              snappedX = true;
+              activeSnapGuides.push({ x1: vx, y1: 0, x2: vx, y2: pageObj.height });
               break;
             }
             if (vx === pageObj.width / 2 && Math.abs(curCX - vx) <= SNAP) {
               t.set("left", vx - tw / 2);
-              drawSnapGuide(vx, 0, vx, pageObj.height);
-              snappedX = true;
+              activeSnapGuides.push({ x1: vx, y1: 0, x2: vx, y2: pageObj.height });
               break;
             }
           }
           for (const hy of hTargets) {
             if (Math.abs(curT - hy) <= SNAP) {
               t.set("top", hy);
-              drawSnapGuide(0, hy, pageObj.width, hy);
+              activeSnapGuides.push({ x1: 0, y1: hy, x2: pageObj.width, y2: hy });
               break;
             }
           }
@@ -1899,20 +1968,24 @@
             pObj.editedSpanKeys.add(getSpanKey(sp));
             const { bgColor, textColor } = sampleBoxColors(pObj.pdfCanvas, sp.left, sp.top, sp.width, sp.height);
             const mask = new window.fabric.Rect({
-              left: sp.left - 3,
-              top: sp.top - 2,
-              width: sp.width + 8,
-              height: sp.height + 5,
+              left: sp.left - 4,
+              top: sp.top - 3,
+              width: sp.width + 10,
+              height: sp.height + 7,
               fill: bgColor,
+              stroke: null,
+              strokeWidth: 0,
               selectable: false,
               evented: false,
+              objectCaching: false,
             });
             mask.set("isMask", true);
+            const isBangla = /[\u0980-\u09FF]/.test(newText || "");
             const itext = new window.fabric.IText(newText, {
               left: sp.left,
-              top: sp.top,
-              fontSize: Math.max(9, Math.round(sp.fontSize)),
-              fontFamily: fontFamilyInput.value,
+              top: Math.max(0, sp.top - Math.round(sp.fontSize * 0.05)),
+              fontSize: Math.max(8, Math.round(sp.fontSize * 0.96)),
+              fontFamily: isBangla ? "'Noto Sans Bengali', 'Hind Siliguri', sans-serif" : fontFamilyInput.value,
               fontWeight: sp.isBold ? "bold" : "normal",
               fill: textColor,
             });
@@ -1985,6 +2058,16 @@
         } else {
           highlightActiveToolbarBtn("eyedropper");
           showToast("💉 Click anywhere on the PDF to pick its exact color!", "info");
+        }
+        return;
+      }
+      if (act === "whiteout") {
+        if (activeTool === "whiteout") {
+          highlightActiveToolbarBtn("text");
+          showToast("Erase mode exited (back to Text mode).", "info");
+        } else {
+          highlightActiveToolbarBtn("whiteout");
+          showToast("Erase mode: Drag over ANY text, dot, line, or box to remove it seamlessly! Click Erase again or Text to exit.", "info");
         }
         return;
       }
@@ -2063,14 +2146,6 @@
           left: 100, top: 140, fontSize: 30, fontStyle: "italic", fontFamily: "Georgia, serif", fill: "#1e3a8a",
         });
         fc.add(sig).setActiveObject(sig);
-      } else if (act === "whiteout") {
-        if (activeTool === "whiteout") {
-          highlightActiveToolbarBtn("select");
-          showToast("Erase mode exited.", "info");
-        } else {
-          highlightActiveToolbarBtn("whiteout");
-          showToast("Erase mode: Drag over ANY text, dot, line, or box to remove it seamlessly! (Click again or Select to exit)", "info");
-        }
       } else if (act === "highlight") {
         const rect = new window.fabric.Rect({
           left: 80, top: 120, width: 220, height: 22, fill: "rgba(250, 204, 21, 0.42)",
@@ -2106,12 +2181,27 @@
           const prev = pageObj.undoStack[pageObj.undoStack.length - 1];
           pageObj._restoring = true;
           fc.loadFromJSON(prev, () => {
+            const activeSpanMasks = new Set();
             fc.getObjects().forEach((o) => {
               if (o.isMask) {
                 o.selectable = false;
                 o.evented = false;
+                if (o.maskSpanKey) activeSpanMasks.add(o.maskSpanKey);
+              } else if (o.isWhiteout) {
+                o.evented = activeTool === "select";
               }
             });
+            // Re-enable click-to-edit hitboxes for any spans whose edit was undone
+            if (pageObj.textSpans && pageObj.editedSpanKeys) {
+              for (const k of Array.from(pageObj.editedSpanKeys)) {
+                if (!activeSpanMasks.has(k)) pageObj.editedSpanKeys.delete(k);
+              }
+              pageObj.textSpans.forEach((sp) => {
+                if (sp._hitDiv && !pageObj.editedSpanKeys.has(getSpanKey(sp))) {
+                  sp._hitDiv.style.display = "";
+                }
+              });
+            }
             fc.renderAll();
             pageObj._restoring = false;
           });
@@ -2131,6 +2221,19 @@
     root.querySelectorAll("[data-act]").forEach((btn) => {
       btn.onclick = () => handleAction(btn.dataset.act);
     });
+
+    // Global mouseup safety net so Erase drag & snap guides never get stuck if mouse releases outside canvas
+    function onEditorWindowMouseUp() {
+      if (!document.body.contains(root)) {
+        window.removeEventListener("mouseup", onEditorWindowMouseUp);
+        return;
+      }
+      pages.forEach((p) => {
+        if (p._finishEraseDrag) p._finishEraseDrag();
+        if (p.clearSnapGuides) p.clearSnapGuides();
+      });
+    }
+    window.addEventListener("mouseup", onEditorWindowMouseUp);
 
     // Keyboard Shortcuts (Delete/Backspace, Ctrl+Z, Escape to exit crop) — self-cleaning
     function onEditorKeyDown(e) {
@@ -2380,11 +2483,14 @@
         p.fabricCanvas.renderAll();
       }
     };
+    boldBtn.addEventListener("mousedown", (e) => e.preventDefault());
     fontSizeInput.onchange = () => {
       const p = getActivePage();
       const active = p?.fabricCanvas?.getActiveObject();
       if (active && (active.type === "i-text" || active.type === "text")) {
         active.set("fontSize", parseInt(fontSizeInput.value, 10) || 13);
+        if (active.initDimensions) active.initDimensions();
+        active.setCoords();
         p.fabricCanvas.renderAll();
         pushUndo(p);
       }
@@ -2394,6 +2500,8 @@
       const active = p?.fabricCanvas?.getActiveObject();
       if (active && (active.type === "i-text" || active.type === "text")) {
         active.set("fontFamily", fontFamilyInput.value);
+        if (active.initDimensions) active.initDimensions();
+        active.setCoords();
         p.fabricCanvas.renderAll();
         pushUndo(p);
       }
@@ -2403,6 +2511,8 @@
       const active = p?.fabricCanvas?.getActiveObject();
       if (active && (active.type === "i-text" || active.type === "text")) {
         active.set("fontWeight", active.fontWeight === "bold" ? "normal" : "bold");
+        if (active.initDimensions) active.initDimensions();
+        active.setCoords();
         syncTypographyFromObject(active);
         p.fabricCanvas.renderAll();
         pushUndo(p);
@@ -2497,25 +2607,33 @@
         const hexToPdfRgb = (hexStr) => {
           const clean = String(hexStr || "#ffffff").replace("#", "").trim();
           const full = clean.length === 3 ? clean.split("").map((c) => c + c).join("") : clean.padEnd(6, "f");
-          const r = parseInt(full.slice(0, 2), 16) || 255;
-          const g = parseInt(full.slice(2, 4), 16) || 255;
-          const b = parseInt(full.slice(4, 6), 16) || 255;
-          return window.PDFLib.rgb(r / 255, g / 255, b / 255);
+          const r = parseInt(full.slice(0, 2), 16);
+          const g = parseInt(full.slice(2, 4), 16);
+          const b = parseInt(full.slice(4, 6), 16);
+          return window.PDFLib.rgb(
+            (Number.isNaN(r) ? 255 : r) / 255,
+            (Number.isNaN(g) ? 255 : g) / 255,
+            (Number.isNaN(b) ? 255 : b) / 255
+          );
         };
 
         const parseHexBytes = (hexStr) => {
           const clean = String(hexStr || "#ffffff").replace("#", "").trim();
           const full = clean.length === 3 ? clean.split("").map((c) => c + c).join("") : clean.padEnd(6, "f");
+          const r = parseInt(full.slice(0, 2), 16);
+          const g = parseInt(full.slice(2, 4), 16);
+          const b = parseInt(full.slice(4, 6), 16);
           return [
-            parseInt(full.slice(0, 2), 16) || 255,
-            parseInt(full.slice(2, 4), 16) || 255,
-            parseInt(full.slice(4, 6), 16) || 255,
+            Number.isNaN(r) ? 255 : r,
+            Number.isNaN(g) ? 255 : g,
+            Number.isNaN(b) ? 255 : b,
           ];
         };
 
         for (const pObj of alive) {
           const fc = pObj.fabricCanvas;
-          const allObjs = fc ? fc.getObjects().filter((o) => !o.isCropBox && !o.isSnapGuide) : [];
+          if (pObj.clearSnapGuides) pObj.clearSnapGuides();
+          const allObjs = fc ? fc.getObjects().filter((o) => !o.isCropBox) : [];
           const linkObjs = allObjs.filter((o) => o.linkUrl);
           const whiteoutObjs = allObjs.filter((o) => o.isWhiteout);
           const maskObjs = allObjs.filter((o) => o.isMask);
@@ -2570,6 +2688,9 @@
           const visualObjs = allObjs.filter((o) => o.visible !== false);
           let overlayPngUrl = null;
           if (fc && visualObjs.length > 0) {
+            fc.getObjects().forEach((o) => {
+              if (o.isEditing && typeof o.exitEditing === "function") o.exitEditing();
+            });
             fc.discardActiveObject().renderAll();
             // Export overlay at 300+ DPI print sharpness regardless of zoom level
             const exportMult = Math.max(3, Math.ceil(4.2 / zoomScale));
@@ -2591,17 +2712,22 @@
               pdfPage = outDoc.addPage(blankSize);
             }
 
-            const { width: pdfW, height: pdfH } = pdfPage.getSize();
+            const cb = typeof pdfPage.getCropBox === "function" ? pdfPage.getCropBox() : null;
+            const sizeBox = pdfPage.getSize();
+            const originX = cb ? cb.x || 0 : 0;
+            const originY = cb ? cb.y || 0 : 0;
+            const pdfW = cb && cb.width ? cb.width : sizeBox.width;
+            const pdfH = cb && cb.height ? cb.height : sizeBox.height;
             const scaleX = pdfW / pObj.width;
             const scaleY = pdfH / pObj.height;
 
             // Draw ALL whiteout/erase & text-mask patches as 100% NATIVE PDF vector rectangles (ZERO border, ZERO alpha halo!)
             vectorPatchObjs.forEach((po) => {
-              const left = (po.left || 0) * scaleX;
+              const left = originX + (po.left || 0) * scaleX;
               const top = (po.top || 0) * scaleY;
               const w = Math.max(1, po.getScaledWidth() * scaleX);
               const h = Math.max(1, po.getScaledHeight() * scaleY);
-              const pdfY = pdfH - top - h;
+              const pdfY = originY + pdfH - top - h;
               const fill = po.fill;
 
               if (fill && typeof fill === "object" && Array.isArray(fill.colorStops) && fill.colorStops.length >= 2) {
@@ -2620,7 +2746,6 @@
                     pdfPage.drawRectangle({ x: left + s * sw, y: pdfY, width: sw + 0.4, height: h, color: col, borderWidth: 0 });
                   } else {
                     const sh = h / steps;
-                    // s=0 is top (pdfY + h - sh), s=steps-1 is bottom (pdfY)
                     pdfPage.drawRectangle({ x: left, y: pdfY + h - (s + 1) * sh, width: w, height: sh + 0.4, color: col, borderWidth: 0 });
                   }
                 }
@@ -2639,10 +2764,10 @@
             // Add real clickable PDF URI annotations
             linkObjs.forEach((lo) => {
               const bound = lo.getBoundingRect();
-              const x1 = bound.left * scaleX;
-              const x2 = (bound.left + bound.width) * scaleX;
-              const y2 = pdfH - bound.top * scaleY;
-              const y1 = pdfH - (bound.top + bound.height) * scaleY;
+              const x1 = originX + bound.left * scaleX;
+              const x2 = originX + (bound.left + bound.width) * scaleX;
+              const y2 = originY + pdfH - bound.top * scaleY;
+              const y1 = originY + pdfH - (bound.top + bound.height) * scaleY;
 
               const linkAnnot = outDoc.context.register(
                 outDoc.context.obj({
@@ -2664,15 +2789,15 @@
 
             if (overlayPngUrl) {
               const pngImg = await outDoc.embedPng(overlayPngUrl);
-              pdfPage.drawImage(pngImg, { x: 0, y: 0, width: pdfW, height: pdfH });
+              pdfPage.drawImage(pngImg, { x: originX, y: originY, width: pdfW, height: pdfH });
             }
 
             // Apply lossless vector CropBox + MediaBox
             if (pObj.crop) {
-              const cropX = pObj.crop.xPct * pdfW;
+              const cropX = originX + pObj.crop.xPct * pdfW;
               const cropW = Math.max(10, pObj.crop.wPct * pdfW);
               const cropH = Math.max(10, pObj.crop.hPct * pdfH);
-              const cropY = Math.max(0, pdfH - (pObj.crop.yPct + pObj.crop.hPct) * pdfH);
+              const cropY = originY + Math.max(0, pdfH - (pObj.crop.yPct + pObj.crop.hPct) * pdfH);
               pdfPage.setCropBox(cropX, cropY, cropW, cropH);
               pdfPage.setMediaBox(cropX, cropY, cropW, cropH);
             }

@@ -1559,48 +1559,52 @@
           if (!wrap || !slot) return;
           wrap.classList.remove("hidden");
 
-          const renderGis = () => {
-            if (!window.google?.accounts?.id) return;
-            window.google.accounts.id.initialize({
-              client_id: prov.google_client_id,
-              callback: async (resp) => {
-                try {
-                  const pendingRef = (() => { try { return localStorage.getItem("rimx_pending_ref") || ""; } catch { return ""; } })();
-                  const res = await fetch(apiUrl("/api/auth/google"), {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ credential: resp.credential, ref: pendingRef || undefined }),
-                  });
-                  const data = await res.json();
-                  if (!res.ok) throw new Error(data.detail || "Google sign-in failed");
-                  saveUserTok(data.access_token, true);
-                  await refreshUserBadge();
-                  window.PDFSuiteUtils.showToast(`Welcome, ${data.user.name}!`, "success");
-                } catch (err) {
-                  window.PDFSuiteUtils.showToast(err.message, "error");
-                }
-              },
-            });
-            slot.innerHTML = "";
-            window.google.accounts.id.renderButton(slot, {
-              theme: document.documentElement.classList.contains("dark") ? "filled_black" : "outline",
-              size: "large",
-              shape: "pill",
-              text: "continue_with",
-              width: 320,
-            });
+          const ensureGoogleGsi = () => {
+            if (ensureGoogleGsi._done) return;
+            ensureGoogleGsi._done = true;
+            const renderGis = () => {
+              if (!window.google?.accounts?.id) return;
+              window.google.accounts.id.initialize({
+                client_id: prov.google_client_id,
+                callback: async (resp) => {
+                  try {
+                    const pendingRef = (() => { try { return localStorage.getItem("rimx_pending_ref") || ""; } catch { return ""; } })();
+                    const res = await fetch(apiUrl("/api/auth/google"), {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({ credential: resp.credential, ref: pendingRef || undefined }),
+                    });
+                    const data = await res.json();
+                    if (!res.ok) throw new Error(data.detail || "Google sign-in failed");
+                    saveUserTok(data.access_token, true);
+                    await refreshUserBadge();
+                    window.PDFSuiteUtils.showToast(`Welcome, ${data.user.name}!`, "success");
+                  } catch (err) {
+                    window.PDFSuiteUtils.showToast(err.message, "error");
+                  }
+                },
+              });
+              slot.innerHTML = "";
+              window.google.accounts.id.renderButton(slot, {
+                theme: document.documentElement.classList.contains("dark") ? "filled_black" : "outline",
+                size: "large",
+                shape: "pill",
+                text: "continue_with",
+                width: 320,
+              });
+            };
+            if (window.google?.accounts?.id) {
+              renderGis();
+            } else {
+              const sc = document.createElement("script");
+              sc.src = "https://accounts.google.com/gsi/client";
+              sc.async = true;
+              sc.defer = true;
+              sc.onload = renderGis;
+              document.head.appendChild(sc);
+            }
           };
-
-          if (window.google?.accounts?.id) {
-            renderGis();
-          } else {
-            const sc = document.createElement("script");
-            sc.src = "https://accounts.google.com/gsi/client";
-            sc.async = true;
-            sc.defer = true;
-            sc.onload = renderGis;
-            document.head.appendChild(sc);
-          }
+          accBtn?.addEventListener("click", ensureGoogleGsi, { once: true });
         } catch {}
       })();
 
